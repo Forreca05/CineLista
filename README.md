@@ -1,0 +1,54 @@
+# CineLista
+
+Site para descobrir filmes e séries, criar a tua watchlist, marcar o que já viste, avaliar e acompanhar as tuas estatísticas — construído em HTML/CSS/JavaScript puro, sem frameworks nem build tools.
+
+Dados de filmes e séries fornecidos pela [TMDb (The Movie Database)](https://www.themoviedb.org). Streaming legal de clássicos de domínio público via [Internet Archive](https://archive.org).
+
+## Funcionalidades
+
+- **Descobrir** — filme/série em destaque, filas de populares/mais bem avaliados/tendências, filtro por género e ordenação, pesquisa com sugestões em tempo real, roleta "Não sabes o que ver?"
+- **Contas** — registo e login guardados localmente no navegador (sem servidor)
+- **A Minha Lista** — watchlist (por ver) e histórico de vistos, com avaliação em estrelas e notas pessoais
+- **Estatísticas** — total visto, tempo visto, avaliação média, géneros favoritos, distribuição de avaliações, atividade por ano
+- **Ficha de filme/série** — sinopse, elenco (com página do ator), trailer, onde assistir (streaming/aluguer/compra em Portugal), recomendações semelhantes
+- **Clássicos Grátis** — filmes de domínio público reproduzíveis diretamente no site, 100% legal
+- **Exportar/Importar dados** — backup da tua watchlist e histórico em JSON
+- **PWA** — instalável como aplicação, com ícone e ecrã inicial próprios
+- Tema escuro inspirado na [Letterboxd](https://letterboxd.com)
+
+## Como correr localmente
+
+1. Copia `config.example.js` para `config.js`
+2. Cria uma API key gratuita em [themoviedb.org](https://www.themoviedb.org) → Settings → API → Create (tipo "Developer")
+3. Cola a key em `config.js`
+4. Serve a pasta com um servidor local, por exemplo:
+   ```
+   python3 -m http.server 8091
+   ```
+5. Abre `http://localhost:8091`
+
+**Importante:** `config.js` está no `.gitignore` e nunca deve ser enviado para um repositório público — contém a tua API key pessoal.
+
+## Estrutura do projeto
+
+```
+index.html          Estrutura principal do site
+style.css            Estilos
+script.js            Toda a lógica (TMDb, contas, watchlist, estatísticas, player)
+config.example.js    Modelo do ficheiro de configuração (copiar para config.js)
+manifest.json        Manifesto da PWA
+sw.js                Service worker (cache offline)
+icon.svg             Ícone da aplicação
+privacidade.html      Política de privacidade
+robots.txt / sitemap.xml   SEO básico
+```
+
+## Monetização (opcional)
+
+O site já está preparado com espaço reservado para Google AdSense e banner de consentimento de cookies (obrigatório na UE). Consulta os comentários em `index.html` junto ao `<head>` e à secção do hero.
+
+**Nota:** adicionar anúncios torna o uso da API da TMDb "comercial" — nesse caso é preciso pedir uma licença comercial à TMDb em vez da key gratuita "Developer".
+
+## Aviso legal
+
+Este produto usa a API da TMDb mas não é endossado ou certificado pela TMDb. Os "Clássicos Grátis" são exclusivamente filmes de domínio público (direitos de autor expirados), disponibilizados legalmente através do Internet Archive.
