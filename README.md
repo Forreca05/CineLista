@@ -22,30 +22,39 @@ Dados de filmes e séries fornecidos pela [TMDb (The Movie Database)](https://ww
 
 ## Como correr localmente
 
-1. Cria uma API key gratuita em [themoviedb.org](https://www.themoviedb.org) → Settings → API → Create (tipo "Developer")
-2. Cola a key em `config.js` (já existe no repositório, com um valor de exemplo)
-3. Serve a pasta com um servidor local, por exemplo:
+1. Copia `config.example.js` para `config.js`
+2. Cria uma API key gratuita em [themoviedb.org](https://www.themoviedb.org) → Settings → API → Create (tipo "Developer")
+3. Cola a key em `config.js`
+4. Serve a pasta com um servidor local, por exemplo:
    ```
    python3 -m http.server 8091
    ```
-4. Abre `http://localhost:8091`
+5. Abre `http://localhost:8091`
 
-**Nota sobre `config.js` estar no repositório:** ao contrário de outras keys de API, a key "Developer" da TMDb não é um segredo sensível — fica sempre visível no separador Network do browser de qualquer visitante do site, e não tem faturação associada (só rate-limit). Por isso, para um site sem servidor/build como este, é mais simples e igualmente seguro tê-la diretamente no código. Se preferires trocar de key no futuro, edita `config.js` e faz commit da alteração.
+**Importante:** `config.js` está no `.gitignore` e nunca deve ser enviado para um repositório público — contém a tua API key pessoal.
 
 ### Ativar os comentários (opcional)
 
-Os comentários e as listas partilháveis precisam de uma base de dados partilhada — sem isto, essas secções mostram uma mensagem a dizer que estão por configurar, mas o resto do site funciona normalmente.
+Os comentários precisam de uma base de dados partilhada — sem isto, a secção de comentários mostra uma mensagem a dizer que está por configurar, mas o resto do site funciona normalmente.
 
 1. Cria conta grátis em [supabase.com](https://supabase.com) e cria um novo projeto
-2. Vai a **SQL Editor** → New query → cola o conteúdo de `supabase-setup.sql` → Run (isto cria as tabelas)
+2. Vai a **SQL Editor** → New query → cola o conteúdo de `supabase-setup.sql` → Run (isto cria a tabela de comentários)
 3. Vai a **Settings → API** e copia o "Project URL" e a chave "anon public"
 4. Copia `supabase-config.example.js` para `supabase-config.js` e cola essas duas credenciais
 
-Ao contrário da key da TMDb, a `supabase-config.js` fica no `.gitignore` — é opcional e cada pessoa que copiar o repositório pode ligar a sua própria base de dados.
-
 ## Publicar na Vercel
 
-Como o site é puramente estático (HTML/CSS/JS, sem build), publicar é o mais simples possível: liga o repositório à Vercel e faz deploy. Não precisas de configurar Build Command, Output Directory nem Environment Variables — o `config.js` já vai no repositório com a tua key, tal como todos os outros ficheiros.
+Como este site não tem build tools, o `config.js`/`supabase-config.js` (que contêm as tuas keys) ficam fora do git — por isso as "Environment Variables" da Vercel, sozinhas, **não fazem nada**: nada as lê. O `build.js` resolve isto, gerando esses ficheiros durante o deploy a partir das Environment Variables.
+
+1. Liga o repositório à Vercel
+2. Em **Settings → Environment Variables**, adiciona (nomes exatos, sem gralhas):
+   - `TMDB_API_KEY`
+   - `TMDB_BASE_URL` (opcional, tem valor por omissão)
+   - `TMDB_IMAGE_URL` (opcional)
+   - `TMDB_BACKDROP_URL` (opcional)
+   - `SUPABASE_URL` e `SUPABASE_ANON_KEY` (opcionais, só se ativares comentários/listas partilhadas)
+3. Confirma que o **Build Command** está definido como `node build.js` e o **Output Directory** como `.` (o `vercel.json` já trata disto automaticamente)
+4. Faz deploy
 
 ## Estrutura do projeto
 
@@ -53,9 +62,11 @@ Como o site é puramente estático (HTML/CSS/JS, sem build), publicar é o mais 
 index.html                 Estrutura principal do site
 style.css                   Estilos
 script.js                   Toda a lógica (TMDb, contas, watchlist, estatísticas, comentários, player)
-config.js                   Configuração da TMDb (incluída no repositório, ver nota acima)
-supabase-config.example.js  Modelo do ficheiro de configuração do Supabase (copiar para supabase-config.js, opcional)
-supabase-setup.sql          Script SQL para criar as tabelas no Supabase
+config.example.js           Modelo do ficheiro de configuração da TMDb (copiar para config.js)
+supabase-config.example.js  Modelo do ficheiro de configuração do Supabase (copiar para supabase-config.js)
+supabase-setup.sql          Script SQL para criar a tabela de comentários no Supabase
+build.js                    Gera config.js/supabase-config.js a partir das Environment Variables (usado no deploy)
+vercel.json                 Configuração de build/output para a Vercel
 manifest.json               Manifesto da PWA
 sw.js                       Service worker (cache offline)
 icon.svg                    Ícone da aplicação
