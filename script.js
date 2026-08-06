@@ -845,12 +845,25 @@ async function renderRow(title, endpoint, params = {}) {
 
 async function loadRows() {
   rowsContainer.innerHTML = "";
-  await Promise.all([
-    renderHero(),
-    renderRow(state.type === "movie" ? "Filmes populares" : "Séries populares", `/${state.type}/popular`),
-    renderRow(state.type === "movie" ? "Mais bem avaliados" : "Séries mais bem avaliadas", `/${state.type}/top_rated`),
-    renderRow("Em tendência esta semana", `/trending/${state.type}/week`),
-  ]);
+  const rows =
+    state.type === "movie"
+      ? [
+          renderHero(),
+          renderRow("Em Cartaz (cinemas em Portugal)", "/movie/now_playing", { region: "PT" }),
+          renderRow("Filmes populares", "/movie/popular"),
+          renderRow("Mais bem avaliados", "/movie/top_rated"),
+          renderRow("Em tendência esta semana", "/trending/movie/week"),
+          renderRow("Em Breve nos Cinemas", "/movie/upcoming", { region: "PT" }),
+        ]
+      : [
+          renderHero(),
+          renderRow("No Ar Agora", "/tv/on_the_air"),
+          renderRow("A Estrear Hoje", "/tv/airing_today"),
+          renderRow("Séries populares", "/tv/popular"),
+          renderRow("Séries mais bem avaliadas", "/tv/top_rated"),
+          renderRow("Em tendência esta semana", "/trending/tv/week"),
+        ];
+  await Promise.all(rows);
 }
 
 async function loadGrid(append = false) {
