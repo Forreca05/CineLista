@@ -932,6 +932,31 @@ function renderWatchlistView() {
 }
 
 // ---------- Vista: Estatísticas ----------
+const BADGES = [
+  { icon: "🎬", name: "Primeira Vista", desc: "Marca 1 filme/série como visto", check: (d) => d.watched.length >= 1 },
+  { icon: "🍿", name: "Maratonista", desc: "10 vistos", check: (d) => d.watched.length >= 10 },
+  { icon: "🎞️", name: "Cinéfilo", desc: "50 vistos", check: (d) => d.watched.length >= 50 },
+  { icon: "🏆", name: "Lenda do Cinema", desc: "100 vistos", check: (d) => d.watched.length >= 100 },
+  { icon: "✍️", name: "Crítico", desc: "10 avaliações dadas", check: (d) => d.watched.filter((i) => i.rating > 0).length >= 10 },
+  { icon: "📝", name: "Escritor", desc: "5 notas pessoais escritas", check: (d) => d.watched.filter((i) => i.note).length >= 5 },
+  { icon: "🎭", name: "Explorador de Géneros", desc: "Filmes/séries de 5+ géneros diferentes", check: (d) => new Set(d.watched.flatMap((i) => i.genre_ids || [])).size >= 5 },
+  { icon: "📚", name: "Colecionador", desc: "20 títulos na watchlist", check: (d) => d.watchlist.length >= 20 },
+];
+
+function renderBadges(data) {
+  const container = document.getElementById("badges-grid");
+  container.innerHTML = BADGES.map((badge) => {
+    const unlocked = badge.check(data);
+    return `
+      <div class="badge-card ${unlocked ? "unlocked" : ""}">
+        <span class="badge-icon">${badge.icon}</span>
+        <span class="badge-name">${badge.name}</span>
+        <span class="badge-desc">${badge.desc}</span>
+      </div>
+    `;
+  }).join("");
+}
+
 function renderBarChart(containerId, entries, emptyMessage) {
   const container = document.getElementById(containerId);
   const withCounts = entries.filter(([, count]) => count > 0);
@@ -965,6 +990,8 @@ function renderStatsView() {
   const data = getCurrentUserData();
   const watched = data.watched;
   const watchlistCount = data.watchlist.length;
+
+  renderBadges(data);
 
   document.getElementById("stat-watched").textContent = watched.length;
   document.getElementById("stat-towatch").textContent = watchlistCount;
