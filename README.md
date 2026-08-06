@@ -42,6 +42,20 @@ Os comentários precisam de uma base de dados partilhada — sem isto, a secçã
 3. Vai a **Settings → API** e copia o "Project URL" e a chave "anon public"
 4. Copia `supabase-config.example.js` para `supabase-config.js` e cola essas duas credenciais
 
+## Publicar na Vercel
+
+Como este site não tem build tools, o `config.js`/`supabase-config.js` (que contêm as tuas keys) ficam fora do git — por isso as "Environment Variables" da Vercel, sozinhas, **não fazem nada**: nada as lê. O `build.js` resolve isto, gerando esses ficheiros durante o deploy a partir das Environment Variables.
+
+1. Liga o repositório à Vercel
+2. Em **Settings → Environment Variables**, adiciona (nomes exatos, sem gralhas):
+   - `TMDB_API_KEY`
+   - `TMDB_BASE_URL` (opcional, tem valor por omissão)
+   - `TMDB_IMAGE_URL` (opcional)
+   - `TMDB_BACKDROP_URL` (opcional)
+   - `SUPABASE_URL` e `SUPABASE_ANON_KEY` (opcionais, só se ativares comentários/listas partilhadas)
+3. Confirma que o **Build Command** está definido como `node build.js` e o **Output Directory** como `.` (o `vercel.json` já trata disto automaticamente)
+4. Faz deploy
+
 ## Estrutura do projeto
 
 ```
@@ -51,6 +65,8 @@ script.js                   Toda a lógica (TMDb, contas, watchlist, estatístic
 config.example.js           Modelo do ficheiro de configuração da TMDb (copiar para config.js)
 supabase-config.example.js  Modelo do ficheiro de configuração do Supabase (copiar para supabase-config.js)
 supabase-setup.sql          Script SQL para criar a tabela de comentários no Supabase
+build.js                    Gera config.js/supabase-config.js a partir das Environment Variables (usado no deploy)
+vercel.json                 Configuração de build/output para a Vercel
 manifest.json               Manifesto da PWA
 sw.js                       Service worker (cache offline)
 icon.svg                    Ícone da aplicação
