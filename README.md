@@ -9,10 +9,13 @@ Dados de filmes e séries fornecidos pela [TMDb (The Movie Database)](https://ww
 - **Descobrir** — filme/série em destaque, filas de populares/mais bem avaliados/tendências, filtro por género e ordenação, pesquisa com sugestões em tempo real, roleta "Não sabes o que ver?"
 - **Contas** — registo e login guardados localmente no navegador (sem servidor)
 - **A Minha Lista** — watchlist (por ver) e histórico de vistos, com avaliação em estrelas e notas pessoais
-- **Estatísticas** — total visto, tempo visto, avaliação média, géneros favoritos, distribuição de avaliações, atividade por ano
+- **Estatísticas** — total visto, tempo visto, avaliação média, géneros favoritos, distribuição de avaliações, atividade por ano, conquistas/badges de gamificação
 - **Ficha de filme/série** — sinopse, elenco (com página do ator), trailer, onde assistir (streaming/aluguer/compra em Portugal), recomendações semelhantes
 - **Clássicos Grátis** — filmes de domínio público reproduzíveis diretamente no site, 100% legal
 - **Comentários** — reviews públicas por filme/série, partilhadas entre todos os visitantes (base de dados Supabase)
+- **Listas Curadas** — seleções temáticas feitas à mão (Cinema Português, Terror, Família, Ficção Científica, Cult Classics)
+- **Quiz "Adivinha o Filme"** — jogo de trivia com posters de filmes populares
+- **Listas partilháveis** — gera um link para partilhares a tua watchlist com qualquer pessoa (base de dados Supabase)
 - **Exportar/Importar dados** — backup da tua watchlist e histórico em JSON
 - **PWA** — instalável como aplicação, com ícone e ecrã inicial próprios
 - Tema escuro inspirado na [Letterboxd](https://letterboxd.com)

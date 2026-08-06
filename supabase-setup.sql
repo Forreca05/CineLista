@@ -22,3 +22,22 @@ create policy "Qualquer pessoa pode ler comentários"
 create policy "Qualquer pessoa pode publicar comentários"
   on comments for insert
   with check (true);
+
+-- Listas partilháveis (botão "Partilhar esta lista" na watchlist)
+create table shared_lists (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 80),
+  author text not null,
+  items jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+alter table shared_lists enable row level security;
+
+create policy "Qualquer pessoa pode ler listas partilhadas"
+  on shared_lists for select
+  using (true);
+
+create policy "Qualquer pessoa pode criar listas partilhadas"
+  on shared_lists for insert
+  with check (true);
