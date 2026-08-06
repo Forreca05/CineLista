@@ -31,6 +31,8 @@
       <nav class="main-nav">
         <button class="nav-link active" data-view="discover">Descobrir</button>
         <button class="nav-link" data-view="watchlist">A Minha Lista</button>
+        <button class="nav-link" data-view="lists">Listas Curadas</button>
+        <button class="nav-link" data-view="quiz">Quiz</button>
         <button class="nav-link" data-view="stats">Estatísticas</button>
         <button class="nav-link" data-view="classics">Clássicos Grátis</button>
       </nav>
@@ -119,12 +121,35 @@
         Inicia sessão para veres a tua lista.
       </div>
       <div id="watchlist-content" class="hidden">
-        <div class="tabs sub-tabs">
-          <button class="tab-btn active" data-list="towatch">Por ver</button>
-          <button class="tab-btn" data-list="watched">Vistos</button>
+        <div class="watchlist-toolbar">
+          <div class="tabs sub-tabs">
+            <button class="tab-btn active" data-list="towatch">Por ver</button>
+            <button class="tab-btn" data-list="watched">Vistos</button>
+          </div>
+          <button id="share-list-btn" class="btn-outline" type="button">🔗 Partilhar esta lista</button>
         </div>
         <section id="watchlist-grid" class="grid"></section>
       </div>
+    </section>
+
+    <!-- Vista: Lista partilhada (só leitura) -->
+    <section id="view-shared" class="view">
+      <h2 id="shared-list-title" class="view-title"></h2>
+      <p id="shared-list-author" class="classics-intro"></p>
+      <section id="shared-list-grid" class="grid"></section>
+    </section>
+
+    <!-- Vista: Listas Curadas -->
+    <section id="view-lists" class="view">
+      <h2 class="view-title">Listas curadas</h2>
+      <p class="classics-intro">Seleções feitas à mão, à volta de temas — não apenas os mais populares do momento.</p>
+      <div id="curated-lists-container"></div>
+    </section>
+
+    <!-- Vista: Quiz -->
+    <section id="view-quiz" class="view">
+      <h2 class="view-title">Adivinha o Filme</h2>
+      <div id="quiz-container" class="quiz-container"></div>
     </section>
 
     <!-- Vista: Estatísticas -->
@@ -156,6 +181,9 @@
             <span class="stat-label">Tempo visto</span>
           </div>
         </div>
+
+        <h3 class="genres-title">Conquistas</h3>
+        <div id="badges-grid" class="badges-grid"></div>
 
         <h3 class="genres-title">Géneros mais vistos</h3>
         <div id="genre-chart" class="genre-chart"></div>
