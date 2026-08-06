@@ -69,7 +69,7 @@
 
   <main>
     <div id="api-key-warning" class="warning hidden">
-      Ainda não configuraste a tua API key da TMDb. Abre o ficheiro <code>config.js</code> e cola a tua key gratuita.
+      A API key da TMDb ainda não está configurada no servidor. Cria um ficheiro <code>.env.local</code> (desenvolvimento) ou define a variável <code>TMDB_API_KEY</code> nas Environment Variables da Vercel (produção).
     </div>
 
     <!-- Vista: Descobrir -->
@@ -269,7 +269,6 @@
   </div>
 
   <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
-  <script src="config.js"></script>
   <script src="supabase-config.js"></script>
   <script src="script.js"></script>
 </body>

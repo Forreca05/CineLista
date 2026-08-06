@@ -9,6 +9,7 @@ const state = {
   sortFilter: "popularity.desc",
   page: 1,
   totalPages: 1,
+  apiConfigured: null,
 };
 
 // ---------- Elementos ----------
@@ -409,15 +410,28 @@ async function loadSharedListFromUrl() {
   document.getElementById("view-shared").classList.add("active");
 }
 
-// ---------- TMDb ----------
+// ---------- TMDb (via proxy /api/tmdb — a key nunca chega ao browser) ----------
+const TMDB_IMAGE_URL = "https://image.tmdb.org/t/p/w500";
+const TMDB_BACKDROP_URL = "https://image.tmdb.org/t/p/original";
+
 function hasValidApiKey() {
-  return typeof TMDB_API_KEY === "string" && TMDB_API_KEY && TMDB_API_KEY !== "COLA_AQUI_A_TUA_API_KEY";
+  return state.apiConfigured === true;
+}
+
+async function checkApiConfigured() {
+  try {
+    const res = await fetch("/api/status");
+    const data = await res.json();
+    state.apiConfigured = !!data.configured;
+  } catch (err) {
+    state.apiConfigured = false;
+    console.error(err);
+  }
 }
 
 async function tmdbFetch(path, params = {}) {
-  const url = new URL(`${TMDB_BASE_URL}${path}`);
-  url.searchParams.set("api_key", TMDB_API_KEY);
-  url.searchParams.set("language", "pt-PT");
+  const url = new URL("/api/tmdb", location.origin);
+  url.searchParams.set("path", path);
   Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Erro TMDb: ${res.status}`);
@@ -1502,6 +1516,7 @@ function initCookieBanner() {
 async function init() {
   initCookieBanner();
   refreshAuthUI();
+  await checkApiConfigured();
   await loadGenres();
   loadDiscover();
   await loadSharedListFromUrl();

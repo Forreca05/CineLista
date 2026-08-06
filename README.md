@@ -1,8 +1,12 @@
 # CineLista
 
-Site para descobrir filmes e séries, criar a tua watchlist, marcar o que já viste, avaliar e acompanhar as tuas estatísticas — construído em HTML/CSS/JavaScript puro, sem frameworks nem build tools.
+Site para descobrir filmes e séries, criar a tua watchlist, marcar o que já viste, avaliar e acompanhar as tuas estatísticas — frontend em HTML/CSS/JavaScript puro (sem frameworks), com um pequeno backend em Serverless Functions só para esconder a API key da TMDb.
 
 Dados de filmes e séries fornecidos pela [TMDb (The Movie Database)](https://www.themoviedb.org). Streaming legal de clássicos de domínio público via [Internet Archive](https://archive.org).
+
+## Segurança da API key
+
+A key da TMDb **nunca chega ao browser**. O frontend chama `/api/tmdb?path=...` (uma função serverless), que por sua vez chama a TMDb com a key — a key só existe no servidor, nunca é enviada ao cliente, nem aparece no separador Network do browser. Isto é diferente de simplesmente "esconder a key do GitHub": aqui ela fica escondida de toda a gente, incluindo visitantes do site.
 
 ## Funcionalidades
 
@@ -22,51 +26,50 @@ Dados de filmes e séries fornecidos pela [TMDb (The Movie Database)](https://ww
 
 ## Como correr localmente
 
-1. Copia `config.example.js` para `config.js`
-2. Cria uma API key gratuita em [themoviedb.org](https://www.themoviedb.org) → Settings → API → Create (tipo "Developer")
-3. Cola a key em `config.js`
-4. Serve a pasta com um servidor local, por exemplo:
+1. Cria uma API key gratuita em [themoviedb.org](https://www.themoviedb.org) → Settings → API → Create (tipo "Developer")
+2. Copia `.env.local.example` para `.env.local` e cola a key:
    ```
-   python3 -m http.server 8091
+   TMDB_API_KEY=a_tua_key_aqui
+   ```
+3. Precisas de [Node.js](https://nodejs.org) instalado (só isso, sem `npm install` — não há dependências)
+4. Corre o servidor de desenvolvimento (serve o site **e** as rotas `/api`, ao contrário de um simples `python -m http.server`):
+   ```
+   node dev-server.js
    ```
 5. Abre `http://localhost:8091`
 
-**Importante:** `config.js` está no `.gitignore` e nunca deve ser enviado para um repositório público — contém a tua API key pessoal.
+`.env.local` está no `.gitignore` — nunca é enviado para o GitHub.
 
 ### Ativar os comentários (opcional)
 
-Os comentários precisam de uma base de dados partilhada — sem isto, a secção de comentários mostra uma mensagem a dizer que está por configurar, mas o resto do site funciona normalmente.
+Os comentários e as listas partilháveis precisam de uma base de dados partilhada — sem isto, essas secções mostram uma mensagem a dizer que estão por configurar, mas o resto do site funciona normalmente. Ao contrário da key da TMDb, a key "anon" do Supabase é **suposta** ser pública no frontend (a proteção real é feita por Row Level Security no lado do Supabase), por isso não precisa de passar por nenhum proxy.
 
 1. Cria conta grátis em [supabase.com](https://supabase.com) e cria um novo projeto
-2. Vai a **SQL Editor** → New query → cola o conteúdo de `supabase-setup.sql` → Run (isto cria a tabela de comentários)
+2. Vai a **SQL Editor** → New query → cola o conteúdo de `supabase-setup.sql` → Run (isto cria as tabelas)
 3. Vai a **Settings → API** e copia o "Project URL" e a chave "anon public"
 4. Copia `supabase-config.example.js` para `supabase-config.js` e cola essas duas credenciais
 
 ## Publicar na Vercel
 
-Como este site não tem build tools, o `config.js`/`supabase-config.js` (que contêm as tuas keys) ficam fora do git — por isso as "Environment Variables" da Vercel, sozinhas, **não fazem nada**: nada as lê. O `build.js` resolve isto, gerando esses ficheiros durante o deploy a partir das Environment Variables.
+1. Liga o repositório à Vercel (a pasta `api/` é detetada automaticamente como Serverless Functions, sem configuração extra)
+2. Em **Settings → Environment Variables**, adiciona `TMDB_API_KEY` com a tua key (ambientes Production e Preview)
+3. Faz deploy
 
-1. Liga o repositório à Vercel
-2. Em **Settings → Environment Variables**, adiciona (nomes exatos, sem gralhas):
-   - `TMDB_API_KEY`
-   - `TMDB_BASE_URL` (opcional, tem valor por omissão)
-   - `TMDB_IMAGE_URL` (opcional)
-   - `TMDB_BACKDROP_URL` (opcional)
-   - `SUPABASE_URL` e `SUPABASE_ANON_KEY` (opcionais, só se ativares comentários/listas partilhadas)
-3. Confirma que o **Build Command** está definido como `node build.js` e o **Output Directory** como `.` (o `vercel.json` já trata disto automaticamente)
-4. Faz deploy
+Não precisas de Build Command, Output Directory, nem mais nenhuma variável — a key fica só no servidor, nunca no código enviado ao browser.
 
 ## Estrutura do projeto
 
 ```
 index.html                 Estrutura principal do site
 style.css                   Estilos
-script.js                   Toda a lógica (TMDb, contas, watchlist, estatísticas, comentários, player)
-config.example.js           Modelo do ficheiro de configuração da TMDb (copiar para config.js)
-supabase-config.example.js  Modelo do ficheiro de configuração do Supabase (copiar para supabase-config.js)
-supabase-setup.sql          Script SQL para criar a tabela de comentários no Supabase
-build.js                    Gera config.js/supabase-config.js a partir das Environment Variables (usado no deploy)
-vercel.json                 Configuração de build/output para a Vercel
+script.js                   Toda a lógica (TMDb via proxy, contas, watchlist, estatísticas, comentários, player)
+api/tmdb.js                 Serverless function: recebe pedidos do frontend, junta a API key, chama a TMDb
+api/status.js               Serverless function: diz ao frontend se a key está configurada (sem a revelar)
+api/_tmdbProxy.js           Lógica partilhada entre api/tmdb.js e o dev-server.js local
+dev-server.js               Servidor de desenvolvimento local (serve o site + as rotas /api, sem dependências)
+.env.local.example          Modelo do ficheiro com a API key da TMDb (copiar para .env.local)
+supabase-config.example.js  Modelo do ficheiro de configuração do Supabase (copiar para supabase-config.js, opcional)
+supabase-setup.sql          Script SQL para criar as tabelas no Supabase
 manifest.json               Manifesto da PWA
 sw.js                       Service worker (cache offline)
 icon.svg                    Ícone da aplicação
