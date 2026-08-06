@@ -1,0 +1,1141 @@
+const state = {
+  type: "movie", // "movie" ou "tv"
+  query: "",
+  view: "discover", // discover | watchlist | stats
+  listTab: "towatch", // towatch | watched
+  genres: { movie: {}, tv: {} },
+  authMode: "login", // login | register
+  genreFilter: "",
+  sortFilter: "popularity.desc",
+  page: 1,
+  totalPages: 1,
+};
+
+// ---------- Elementos ----------
+const grid = document.getElementById("grid");
+const loading = document.getElementById("loading");
+const sectionTitle = document.getElementById("section-title");
+const apiKeyWarning = document.getElementById("api-key-warning");
+const searchForm = document.getElementById("search-form");
+const searchInput = document.getElementById("search-input");
+const typeTabs = document.getElementById("type-tabs");
+const navLinks = document.querySelectorAll(".nav-link");
+
+const modalOverlay = document.getElementById("modal-overlay");
+const modalContent = document.getElementById("modal-content");
+const modalClose = document.getElementById("modal-close");
+
+const authBtn = document.getElementById("auth-btn");
+const userMenu = document.getElementById("user-menu");
+const userAvatar = document.getElementById("user-avatar");
+const userDropdown = document.getElementById("user-dropdown");
+const userNameLabel = document.getElementById("user-name-label");
+const logoutBtn = document.getElementById("logout-btn");
+
+const authOverlay = document.getElementById("auth-overlay");
+const authClose = document.getElementById("auth-close");
+const authForm = document.getElementById("auth-form");
+const authTitle = document.getElementById("auth-title");
+const authUsername = document.getElementById("auth-username");
+const authPassword = document.getElementById("auth-password");
+const authError = document.getElementById("auth-error");
+const authSubmit = document.getElementById("auth-submit");
+const authSwitchText = document.getElementById("auth-switch-text");
+const authSwitchBtn = document.getElementById("auth-switch-btn");
+
+const searchSuggestions = document.getElementById("search-suggestions");
+const randomPickBtn = document.getElementById("random-pick-btn");
+const exportDataBtn = document.getElementById("export-data-btn");
+const importDataBtn = document.getElementById("import-data-btn");
+const importFileInput = document.getElementById("import-file-input");
+
+const hero = document.getElementById("hero");
+const heroBackdrop = document.getElementById("hero-backdrop");
+const heroTitle = document.getElementById("hero-title");
+const heroOverview = document.getElementById("hero-overview");
+const heroDetailsBtn = document.getElementById("hero-details-btn");
+const heroWatchlistBtn = document.getElementById("hero-watchlist-btn");
+const genreFilterSelect = document.getElementById("genre-filter");
+const sortFilterSelect = document.getElementById("sort-filter");
+const rowsContainer = document.getElementById("rows-container");
+const loadMoreBtn = document.getElementById("load-more-btn");
+
+const watchlistLoginRequired = document.getElementById("watchlist-login-required");
+const watchlistContent = document.getElementById("watchlist-content");
+const watchlistGrid = document.getElementById("watchlist-grid");
+
+const statsLoginRequired = document.getElementById("stats-login-required");
+const statsContent = document.getElementById("stats-content");
+
+const classicsGrid = document.getElementById("classics-grid");
+const playerOverlay = document.getElementById("player-overlay");
+const playerFrame = document.getElementById("player-frame");
+const playerClose = document.getElementById("player-close");
+const playerTitle = document.getElementById("player-title");
+const playerMeta = document.getElementById("player-meta");
+
+// ---------- Clássicos de domínio público (Internet Archive) ----------
+const CLASSIC_FILMS = [
+  { id: "TheGreatTrainRobbery1903_201307", title: "O Grande Assalto ao Comboio", year: 1903, note: "Um dos primeiros filmes narrativos da história do cinema." },
+  { id: "DasKabinettdesDoktorCaligariTheCabinetofDrCaligari", title: "O Gabinete do Dr. Caligari", year: 1919, note: "Marco do expressionismo alemão e do cinema de terror." },
+  { id: "Nosferatu_DVD_quality", title: "Nosferatu", year: 1922, note: "O primeiro grande filme de vampiros da história." },
+  { id: "The_General_Buster_Keaton", title: "O Comboio Maluco", year: 1926, note: "Comédia muda clássica de Buster Keaton." },
+  { id: "Metropolis1927EnglishVersion", title: "Metrópolis", year: 1927, note: "Ficção científica pioneira de Fritz Lang." },
+  { id: "his_girl_friday", title: "A Comédia da Vida", year: 1940, note: "Comédia clássica com Cary Grant." },
+  { id: "dracula-1931-spanish", title: "Drácula (versão espanhola)", year: 1931, note: "Filmado em simultâneo com o Drácula original de 1931." },
+  { id: "afarewelltoarms1932garycooper", title: "Adeus às Armas", year: 1932, note: "Drama de guerra com Gary Cooper." },
+  { id: "Night.Of.The.Living.Dead_1080p", title: "A Noite dos Mortos-Vivos", year: 1968, note: "O clássico de zombies de George A. Romero." },
+  { id: "plan-9-from-outer-space_202009", title: "Plano 9 do Espaço Sideral", year: 1959, note: "Cult clássico de ficção científica." },
+];
+
+function renderClassicsView() {
+  classicsGrid.innerHTML = "";
+  CLASSIC_FILMS.forEach((film) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-poster-wrap">
+        <img src="https://archive.org/services/img/${film.id}" alt="${film.title}" loading="lazy"
+             onerror="this.src='https://placehold.co/500x750/1c2228/678?text=${encodeURIComponent(film.title)}'">
+      </div>
+      <div class="card-info">
+        <div class="card-title">${film.title}</div>
+        <div class="card-meta"><span>${film.year}</span><span class="rating">▶ Ver grátis</span></div>
+      </div>
+    `;
+    card.addEventListener("click", () => openPlayer(film));
+    classicsGrid.appendChild(card);
+  });
+}
+
+function openPlayer(film) {
+  playerFrame.src = `https://archive.org/embed/${film.id}`;
+  playerTitle.textContent = `${film.title} (${film.year})`;
+  playerMeta.textContent = film.note;
+  playerOverlay.classList.remove("hidden");
+}
+
+function closePlayer() {
+  playerOverlay.classList.add("hidden");
+  playerFrame.src = "";
+}
+
+playerClose.addEventListener("click", closePlayer);
+playerOverlay.addEventListener("click", (e) => {
+  if (e.target === playerOverlay) closePlayer();
+});
+
+// ---------- TMDb ----------
+function hasValidApiKey() {
+  return typeof TMDB_API_KEY === "string" && TMDB_API_KEY && TMDB_API_KEY !== "COLA_AQUI_A_TUA_API_KEY";
+}
+
+async function tmdbFetch(path, params = {}) {
+  const url = new URL(`${TMDB_BASE_URL}${path}`);
+  url.searchParams.set("api_key", TMDB_API_KEY);
+  url.searchParams.set("language", "pt-PT");
+  Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Erro TMDb: ${res.status}`);
+  return res.json();
+}
+
+function posterUrl(path) {
+  return path ? `${TMDB_IMAGE_URL}${path}` : "https://placehold.co/500x750/1c2228/678?text=Sem+Imagem";
+}
+
+async function loadGenres() {
+  if (!hasValidApiKey()) return;
+  try {
+    const [movieGenres, tvGenres] = await Promise.all([
+      tmdbFetch("/genre/movie/list"),
+      tmdbFetch("/genre/tv/list"),
+    ]);
+    movieGenres.genres.forEach((g) => (state.genres.movie[g.id] = g.name));
+    tvGenres.genres.forEach((g) => (state.genres.tv[g.id] = g.name));
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// ---------- Contas / armazenamento local ----------
+const USERS_KEY = "cinelista_users";
+const CURRENT_USER_KEY = "cinelista_current_user";
+
+function getUsers() {
+  return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+}
+
+function saveUsers(users) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+function getCurrentUsername() {
+  return localStorage.getItem(CURRENT_USER_KEY);
+}
+
+function setCurrentUsername(username) {
+  if (username) localStorage.setItem(CURRENT_USER_KEY, username);
+  else localStorage.removeItem(CURRENT_USER_KEY);
+}
+
+function isLoggedIn() {
+  return !!getCurrentUsername();
+}
+
+function getCurrentUserData() {
+  const username = getCurrentUsername();
+  if (!username) return null;
+  const users = getUsers();
+  return users[username];
+}
+
+function updateUserData(mutatorFn) {
+  const username = getCurrentUsername();
+  if (!username) return;
+  const users = getUsers();
+  mutatorFn(users[username]);
+  saveUsers(users);
+}
+
+function registerUser(username, password) {
+  const users = getUsers();
+  if (users[username]) return { ok: false, error: "Esse nome de utilizador já existe." };
+  users[username] = { password, watchlist: [], watched: [] };
+  saveUsers(users);
+  setCurrentUsername(username);
+  return { ok: true };
+}
+
+function loginUser(username, password) {
+  const users = getUsers();
+  const user = users[username];
+  if (!user || user.password !== password) {
+    return { ok: false, error: "Utilizador ou palavra-passe incorretos." };
+  }
+  setCurrentUsername(username);
+  return { ok: true };
+}
+
+function logoutUser() {
+  setCurrentUsername(null);
+  refreshAuthUI();
+  showView("discover");
+}
+
+// ---------- UI de autenticação ----------
+function refreshAuthUI() {
+  if (isLoggedIn()) {
+    authBtn.classList.add("hidden");
+    userMenu.classList.remove("hidden");
+    const username = getCurrentUsername();
+    userAvatar.textContent = username.charAt(0);
+    userNameLabel.textContent = username;
+  } else {
+    authBtn.classList.remove("hidden");
+    userMenu.classList.add("hidden");
+    userDropdown.classList.add("hidden");
+  }
+}
+
+function openAuthModal(mode = "login") {
+  state.authMode = mode;
+  applyAuthMode();
+  authError.classList.add("hidden");
+  authForm.reset();
+  authOverlay.classList.remove("hidden");
+}
+
+function closeAuthModal() {
+  authOverlay.classList.add("hidden");
+}
+
+function applyAuthMode() {
+  if (state.authMode === "login") {
+    authTitle.textContent = "Entrar";
+    authSubmit.textContent = "Entrar";
+    authSwitchText.textContent = "Ainda não tens conta?";
+    authSwitchBtn.textContent = "Regista-te";
+  } else {
+    authTitle.textContent = "Criar conta";
+    authSubmit.textContent = "Registar";
+    authSwitchText.textContent = "Já tens conta?";
+    authSwitchBtn.textContent = "Entra";
+  }
+}
+
+authSwitchBtn.addEventListener("click", () => {
+  state.authMode = state.authMode === "login" ? "register" : "login";
+  applyAuthMode();
+  authError.classList.add("hidden");
+});
+
+authBtn.addEventListener("click", () => openAuthModal("login"));
+authClose.addEventListener("click", closeAuthModal);
+authOverlay.addEventListener("click", (e) => {
+  if (e.target === authOverlay) closeAuthModal();
+});
+
+authForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const username = authUsername.value.trim();
+  const password = authPassword.value;
+  if (!username || !password) return;
+
+  const result =
+    state.authMode === "login" ? loginUser(username, password) : registerUser(username, password);
+
+  if (!result.ok) {
+    authError.textContent = result.error;
+    authError.classList.remove("hidden");
+    return;
+  }
+
+  closeAuthModal();
+  refreshAuthUI();
+  refreshCurrentView();
+});
+
+userAvatar.addEventListener("click", () => {
+  userDropdown.classList.toggle("hidden");
+});
+
+document.addEventListener("click", (e) => {
+  if (!userMenu.contains(e.target)) userDropdown.classList.add("hidden");
+});
+
+logoutBtn.addEventListener("click", logoutUser);
+
+exportDataBtn.addEventListener("click", () => {
+  const username = getCurrentUsername();
+  const data = getCurrentUserData();
+  const blob = new Blob([JSON.stringify({ username, watchlist: data.watchlist, watched: data.watched }, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `cinelista-${username}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+importDataBtn.addEventListener("click", () => importFileInput.click());
+
+importFileInput.addEventListener("change", async () => {
+  const file = importFileInput.files[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    updateUserData((user) => {
+      user.watchlist = Array.isArray(parsed.watchlist) ? parsed.watchlist : user.watchlist;
+      user.watched = Array.isArray(parsed.watched) ? parsed.watched : user.watched;
+    });
+    refreshCurrentView();
+  } catch (err) {
+    alert("Ficheiro inválido.");
+    console.error(err);
+  } finally {
+    importFileInput.value = "";
+  }
+});
+
+// ---------- Navegação entre vistas ----------
+function showView(viewName) {
+  state.view = viewName;
+  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+  document.getElementById(`view-${viewName}`).classList.add("active");
+
+  navLinks.forEach((link) => link.classList.toggle("active", link.dataset.view === viewName));
+
+  typeTabs.classList.toggle("hidden", viewName !== "discover");
+  searchForm.classList.toggle("hidden", viewName !== "discover");
+
+  refreshCurrentView();
+}
+
+function refreshCurrentView() {
+  if (state.view === "discover") loadDiscover();
+  else if (state.view === "watchlist") renderWatchlistView();
+  else if (state.view === "stats") renderStatsView();
+  else if (state.view === "classics") renderClassicsView();
+}
+
+navLinks.forEach((link) => {
+  link.addEventListener("click", () => showView(link.dataset.view));
+});
+
+// ---------- Ações de watchlist / vistos (cartões) ----------
+function isInWatchlist(id, type) {
+  const data = getCurrentUserData();
+  if (!data) return false;
+  return data.watchlist.some((i) => i.id === id && i.type === type);
+}
+
+function isWatched(id, type) {
+  const data = getCurrentUserData();
+  if (!data) return false;
+  return data.watched.some((i) => i.id === id && i.type === type);
+}
+
+function toggleWatchlist(item) {
+  if (!isLoggedIn()) return openAuthModal("login");
+  updateUserData((user) => {
+    const idx = user.watchlist.findIndex((i) => i.id === item.id && i.type === item.type);
+    if (idx >= 0) user.watchlist.splice(idx, 1);
+    else user.watchlist.push({ ...item, addedAt: Date.now() });
+  });
+}
+
+function toggleWatched(item, rating) {
+  if (!isLoggedIn()) return openAuthModal("login");
+  updateUserData((user) => {
+    const idx = user.watched.findIndex((i) => i.id === item.id && i.type === item.type);
+    if (idx >= 0 && rating === undefined) {
+      user.watched.splice(idx, 1);
+    } else if (idx >= 0) {
+      user.watched[idx].rating = rating;
+    } else {
+      user.watched.push({ ...item, rating: rating || 0, note: "", watchedAt: Date.now() });
+      const wIdx = user.watchlist.findIndex((i) => i.id === item.id && i.type === item.type);
+      if (wIdx >= 0) user.watchlist.splice(wIdx, 1);
+    }
+  });
+}
+
+function setWatchedNote(id, type, note) {
+  updateUserData((user) => {
+    const entry = user.watched.find((i) => i.id === id && i.type === type);
+    if (entry) entry.note = note;
+  });
+}
+
+function itemFromApiResult(result, type) {
+  return {
+    id: result.id,
+    type,
+    title: result.title || result.name,
+    poster_path: result.poster_path,
+    release_date: result.release_date || result.first_air_date || "",
+    vote_average: result.vote_average,
+    genre_ids: result.genre_ids || [],
+  };
+}
+
+// ---------- Renderização de cartões ----------
+function renderGrid(container, items, type, options = {}) {
+  container.innerHTML = "";
+  if (!items.length) {
+    container.innerHTML = `<div class="empty-state">Sem resultados.</div>`;
+    return;
+  }
+  items.forEach((raw) => {
+    const item = raw.type ? raw : itemFromApiResult(raw, type);
+    const title = item.title;
+    const date = (item.release_date || "").slice(0, 4);
+    const rating = item.vote_average ? item.vote_average.toFixed(1) : "-";
+    const inWatchlist = isInWatchlist(item.id, item.type);
+    const watched = isWatched(item.id, item.type);
+
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const userRatingHtml =
+      watched && raw.rating
+        ? `<div class="card-user-rating">${"★".repeat(raw.rating)}${"☆".repeat(5 - raw.rating)}</div>`
+        : "";
+    const noteHtml = watched && raw.note ? `<div class="card-note">"${raw.note}"</div>` : "";
+
+    card.innerHTML = `
+      <div class="card-poster-wrap">
+        <img src="${posterUrl(item.poster_path)}" alt="${title}" loading="lazy">
+        <div class="card-actions">
+          <button class="icon-btn watchlist-btn ${inWatchlist ? "active" : ""}" title="Watchlist">${inWatchlist ? "✓" : "+"}</button>
+          <button class="icon-btn watched-btn ${watched ? "active" : ""}" title="Visto">👁</button>
+          ${options.removable ? `<button class="icon-btn remove" title="Remover">✕</button>` : ""}
+        </div>
+      </div>
+      <div class="card-info">
+        <div class="card-title">${title}</div>
+        <div class="card-meta">
+          <span>${date || "-"}</span>
+          <span class="rating">★ ${rating}</span>
+        </div>
+        ${userRatingHtml}
+        ${noteHtml}
+      </div>
+    `;
+
+    card.querySelector(".card-poster-wrap img").addEventListener("click", () => openModal(item.id, item.type));
+
+    card.querySelector(".watchlist-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleWatchlist(item);
+      refreshCurrentView();
+    });
+
+    card.querySelector(".watched-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleWatched(item);
+      refreshCurrentView();
+    });
+
+    if (options.removable) {
+      card.querySelector(".remove").addEventListener("click", (e) => {
+        e.stopPropagation();
+        options.onRemove(item);
+        refreshCurrentView();
+      });
+    }
+
+    container.appendChild(card);
+  });
+}
+
+// ---------- Vista: Descobrir ----------
+function skeletonCards(n) {
+  return Array.from({ length: n })
+    .map(() => `<div class="skeleton-card"><div class="skeleton-poster"></div></div>`)
+    .join("");
+}
+
+function populateGenreFilter() {
+  const genres = state.genres[state.type] || {};
+  const current = genreFilterSelect.value;
+  genreFilterSelect.innerHTML = `<option value="">Todos os géneros</option>`;
+  Object.entries(genres)
+    .sort((a, b) => a[1].localeCompare(b[1]))
+    .forEach(([id, name]) => {
+      genreFilterSelect.innerHTML += `<option value="${id}">${name}</option>`;
+    });
+  genreFilterSelect.value = current && genres[current] ? current : "";
+}
+
+function isFiltering() {
+  return !!state.query || !!state.genreFilter || state.sortFilter !== "popularity.desc";
+}
+
+async function renderHero() {
+  try {
+    const data = await tmdbFetch(`/trending/${state.type}/day`);
+    const item = (data.results || []).find((r) => r.backdrop_path);
+    if (!item) {
+      hero.classList.add("hidden");
+      return;
+    }
+    const heroItem = itemFromApiResult(item, state.type);
+    hero.dataset.id = heroItem.id;
+    heroBackdrop.src = `${TMDB_BACKDROP_URL}${item.backdrop_path}`;
+    heroTitle.textContent = heroItem.title;
+    heroOverview.textContent = item.overview || "";
+    heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, state.type) ? "✓ Na watchlist" : "+ Watchlist";
+    heroDetailsBtn.onclick = () => openModal(heroItem.id, state.type);
+    heroWatchlistBtn.onclick = () => {
+      toggleWatchlist(heroItem);
+      heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, state.type) ? "✓ Na watchlist" : "+ Watchlist";
+    };
+    hero.classList.remove("hidden");
+  } catch (err) {
+    hero.classList.add("hidden");
+    console.error(err);
+  }
+}
+
+async function renderRow(title, endpoint, params = {}) {
+  const section = document.createElement("div");
+  section.className = "row-section";
+  section.innerHTML = `<h3 class="row-title">${title}</h3><div class="row-scroll">${skeletonCards(6)}</div>`;
+  rowsContainer.appendChild(section);
+
+  try {
+    const data = await tmdbFetch(endpoint, params);
+    const scroll = section.querySelector(".row-scroll");
+    renderGrid(scroll, (data.results || []).slice(0, 12), state.type);
+  } catch (err) {
+    section.remove();
+    console.error(err);
+  }
+}
+
+async function loadRows() {
+  rowsContainer.innerHTML = "";
+  await Promise.all([
+    renderHero(),
+    renderRow(state.type === "movie" ? "Filmes populares" : "Séries populares", `/${state.type}/popular`),
+    renderRow(state.type === "movie" ? "Mais bem avaliados" : "Séries mais bem avaliadas", `/${state.type}/top_rated`),
+    renderRow("Em tendência esta semana", `/trending/${state.type}/week`),
+  ]);
+}
+
+async function loadGrid(append = false) {
+  loading.classList.remove("hidden");
+  if (!append) {
+    grid.innerHTML = skeletonCards(10);
+    state.page = 1;
+  }
+
+  try {
+    let data;
+    if (state.query) {
+      sectionTitle.textContent = `Resultados para "${state.query}"`;
+      data = await tmdbFetch(`/search/${state.type}`, { query: state.query, page: state.page });
+    } else {
+      sectionTitle.textContent = state.type === "movie" ? "Filmes" : "Séries";
+      const params = { page: state.page, sort_by: state.sortFilter };
+      if (state.genreFilter) params.with_genres = state.genreFilter;
+      data = await tmdbFetch(`/discover/${state.type}`, params);
+    }
+    state.totalPages = data.total_pages || 1;
+
+    if (append) {
+      const items = (data.results || []).map((r) => itemFromApiResult(r, state.type));
+      const frag = document.createElement("div");
+      renderGrid(frag, items, state.type);
+      grid.append(...frag.children);
+    } else {
+      renderGrid(grid, data.results || [], state.type);
+    }
+
+    loadMoreBtn.classList.toggle("hidden", state.page >= state.totalPages);
+  } catch (err) {
+    if (!append) grid.innerHTML = `<div class="empty-state">Ocorreu um erro ao carregar dados. Verifica a tua API key.</div>`;
+    console.error(err);
+  } finally {
+    loading.classList.add("hidden");
+  }
+}
+
+async function loadDiscover() {
+  if (!hasValidApiKey()) {
+    apiKeyWarning.classList.remove("hidden");
+    hero.classList.add("hidden");
+    rowsContainer.innerHTML = "";
+    grid.innerHTML = "";
+    return;
+  }
+  apiKeyWarning.classList.add("hidden");
+  populateGenreFilter();
+
+  const filtering = isFiltering();
+  hero.classList.toggle("hidden", filtering);
+  rowsContainer.classList.toggle("hidden", filtering);
+  sectionTitle.classList.toggle("hidden", !filtering);
+  grid.classList.toggle("hidden", !filtering);
+  loadMoreBtn.classList.add("hidden");
+
+  if (filtering) {
+    await loadGrid(false);
+  } else {
+    hero.classList.remove("hidden");
+    await loadRows();
+  }
+}
+
+typeTabs.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    typeTabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.type = btn.dataset.type;
+    state.query = "";
+    state.genreFilter = "";
+    state.sortFilter = "popularity.desc";
+    genreFilterSelect.value = "";
+    sortFilterSelect.value = "popularity.desc";
+    searchInput.value = "";
+    loadDiscover();
+  });
+});
+
+let searchDebounce;
+let suggestDebounce;
+
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    state.query = searchInput.value.trim();
+    loadDiscover();
+  }, 400);
+
+  clearTimeout(suggestDebounce);
+  const q = searchInput.value.trim();
+  if (!q || !hasValidApiKey()) {
+    searchSuggestions.classList.add("hidden");
+    return;
+  }
+  suggestDebounce = setTimeout(() => loadSuggestions(q), 250);
+});
+
+async function loadSuggestions(query) {
+  try {
+    const data = await tmdbFetch(`/search/${state.type}`, { query, page: 1 });
+    const results = (data.results || []).slice(0, 5);
+    if (!results.length) {
+      searchSuggestions.classList.add("hidden");
+      return;
+    }
+    searchSuggestions.innerHTML = results
+      .map((r) => {
+        const title = r.title || r.name;
+        const year = (r.release_date || r.first_air_date || "").slice(0, 4);
+        return `
+          <div class="suggestion-item" data-id="${r.id}">
+            <img src="${posterUrl(r.poster_path)}" alt="${title}">
+            <div>
+              <div class="suggestion-title">${title}</div>
+              <div class="suggestion-year">${year || "-"}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+    searchSuggestions.querySelectorAll(".suggestion-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        searchSuggestions.classList.add("hidden");
+        openModal(Number(el.dataset.id), state.type);
+      });
+    });
+    searchSuggestions.classList.remove("hidden");
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".search-wrap")) searchSuggestions.classList.add("hidden");
+});
+
+searchForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  clearTimeout(searchDebounce);
+  searchSuggestions.classList.add("hidden");
+  state.query = searchInput.value.trim();
+  loadDiscover();
+});
+
+randomPickBtn.addEventListener("click", async () => {
+  if (!hasValidApiKey()) return;
+  randomPickBtn.disabled = true;
+  randomPickBtn.textContent = "🎲 A escolher...";
+  try {
+    const page = Math.floor(Math.random() * 10) + 1;
+    const params = { page };
+    if (state.genreFilter) params.with_genres = state.genreFilter;
+    const data = await tmdbFetch(`/discover/${state.type}`, params);
+    const results = data.results || [];
+    if (results.length) {
+      const pick = results[Math.floor(Math.random() * results.length)];
+      openModal(pick.id, state.type);
+    }
+  } catch (err) {
+    console.error(err);
+  } finally {
+    randomPickBtn.disabled = false;
+    randomPickBtn.textContent = "🎲 Não sabes o que ver?";
+  }
+});
+
+genreFilterSelect.addEventListener("change", () => {
+  state.genreFilter = genreFilterSelect.value;
+  loadDiscover();
+});
+
+sortFilterSelect.addEventListener("change", () => {
+  state.sortFilter = sortFilterSelect.value;
+  loadDiscover();
+});
+
+loadMoreBtn.addEventListener("click", () => {
+  state.page += 1;
+  loadGrid(true);
+});
+
+// ---------- Vista: A Minha Lista ----------
+document.querySelectorAll("#view-watchlist .sub-tabs .tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#view-watchlist .sub-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.listTab = btn.dataset.list;
+    renderWatchlistView();
+  });
+});
+
+function renderWatchlistView() {
+  if (!isLoggedIn()) {
+    watchlistLoginRequired.classList.remove("hidden");
+    watchlistContent.classList.add("hidden");
+    return;
+  }
+  watchlistLoginRequired.classList.add("hidden");
+  watchlistContent.classList.remove("hidden");
+
+  const data = getCurrentUserData();
+  const items = state.listTab === "towatch" ? data.watchlist : data.watched;
+  const sorted = [...items].sort((a, b) => (b.addedAt || b.watchedAt || 0) - (a.addedAt || a.watchedAt || 0));
+
+  renderGrid(watchlistGrid, sorted, null, {
+    removable: true,
+    onRemove: (item) => {
+      if (state.listTab === "towatch") toggleWatchlist(item);
+      else toggleWatched(item);
+    },
+  });
+}
+
+// ---------- Vista: Estatísticas ----------
+function renderBarChart(containerId, entries, emptyMessage) {
+  const container = document.getElementById(containerId);
+  const withCounts = entries.filter(([, count]) => count > 0);
+  container.innerHTML = "";
+  if (!withCounts.length) {
+    container.innerHTML = `<div class="empty-state">${emptyMessage}</div>`;
+    return;
+  }
+  const max = Math.max(...withCounts.map(([, count]) => count));
+  withCounts.forEach(([label, count]) => {
+    const row = document.createElement("div");
+    row.className = "genre-row";
+    row.innerHTML = `
+      <span class="genre-name">${label}</span>
+      <div class="genre-bar-track"><div class="genre-bar-fill" style="width:${(count / max) * 100}%"></div></div>
+      <span class="genre-count">${count}</span>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function renderStatsView() {
+  if (!isLoggedIn()) {
+    statsLoginRequired.classList.remove("hidden");
+    statsContent.classList.add("hidden");
+    return;
+  }
+  statsLoginRequired.classList.add("hidden");
+  statsContent.classList.remove("hidden");
+
+  const data = getCurrentUserData();
+  const watched = data.watched;
+  const watchlistCount = data.watchlist.length;
+
+  document.getElementById("stat-watched").textContent = watched.length;
+  document.getElementById("stat-towatch").textContent = watchlistCount;
+
+  const rated = watched.filter((i) => i.rating > 0);
+  const avgRating = rated.length
+    ? (rated.reduce((sum, i) => sum + i.rating, 0) / rated.length).toFixed(1)
+    : "-";
+  document.getElementById("stat-avg-rating").textContent = avgRating;
+
+  const genreCounts = {};
+  watched.forEach((item) => {
+    (item.genre_ids || []).forEach((gid) => {
+      const name = state.genres[item.type]?.[gid];
+      if (!name) return;
+      genreCounts[name] = (genreCounts[name] || 0) + 1;
+    });
+  });
+
+  const sortedGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]);
+
+  document.getElementById("stat-favorite-genre").textContent = sortedGenres.length ? sortedGenres[0][0] : "-";
+
+  const totalMinutes = watched.reduce((sum, i) => sum + (i.runtime_minutes || 0), 0);
+  document.getElementById("stat-watch-time").textContent = totalMinutes ? `${Math.round(totalMinutes / 60)}h` : "0h";
+
+  renderBarChart(
+    "rating-chart",
+    [5, 4, 3, 2, 1].map((r) => [`${r} ★`, rated.filter((i) => i.rating === r).length]),
+    "Marca avaliações para veres a distribuição."
+  );
+
+  const yearCounts = {};
+  watched.forEach((i) => {
+    const year = new Date(i.watchedAt).getFullYear();
+    yearCounts[year] = (yearCounts[year] || 0) + 1;
+  });
+  renderBarChart(
+    "year-chart",
+    Object.entries(yearCounts).sort((a, b) => a[0] - b[0]),
+    "Sem atividade registada ainda."
+  );
+
+  const genreChart = document.getElementById("genre-chart");
+  genreChart.innerHTML = "";
+  if (!sortedGenres.length) {
+    genreChart.innerHTML = `<div class="empty-state">Marca filmes/séries como vistos para veres os teus géneros favoritos.</div>`;
+  } else {
+    const max = sortedGenres[0][1];
+    sortedGenres.slice(0, 8).forEach(([name, count]) => {
+      const row = document.createElement("div");
+      row.className = "genre-row";
+      row.innerHTML = `
+        <span class="genre-name">${name}</span>
+        <div class="genre-bar-track"><div class="genre-bar-fill" style="width:${(count / max) * 100}%"></div></div>
+        <span class="genre-count">${count}</span>
+      `;
+      genreChart.appendChild(row);
+    });
+  }
+}
+
+// ---------- Modal de detalhe ----------
+function renderStarsHtml(currentRating) {
+  let html = "";
+  for (let i = 1; i <= 5; i++) {
+    html += `<span class="star ${i <= currentRating ? "filled" : ""}" data-star="${i}">★</span>`;
+  }
+  return html;
+}
+
+async function openModal(id, type) {
+  modalOverlay.classList.remove("hidden");
+  modalContent.innerHTML = `<div class="loading">A carregar...</div>`;
+
+  try {
+    const data = await tmdbFetch(`/${type}/${id}`, { append_to_response: "credits,videos,similar,watch/providers" });
+    const title = data.title || data.name;
+    const date = data.release_date || data.first_air_date || "-";
+    const runtime = data.runtime
+      ? `${data.runtime} min`
+      : data.episode_run_time && data.episode_run_time[0]
+      ? `${data.episode_run_time[0]} min/ep`
+      : "-";
+    const genres = (data.genres || []).map((g) => `<span class="genre-pill">${g.name}</span>`).join("");
+
+    const trailer = (data.videos?.results || []).find((v) => v.type === "Trailer" && v.site === "YouTube");
+    const cast = (data.credits?.cast || []).slice(0, 8);
+    const similar = (data.similar?.results || []).slice(0, 8);
+    const ptProviders = data["watch/providers"]?.results?.PT;
+
+    const item = {
+      id: data.id,
+      type,
+      title,
+      poster_path: data.poster_path,
+      release_date: date,
+      vote_average: data.vote_average,
+      genre_ids: (data.genres || []).map((g) => g.id),
+      runtime_minutes: type === "movie" ? data.runtime : null,
+    };
+
+    const loggedIn = isLoggedIn();
+    const inWatchlist = isInWatchlist(id, type);
+    const watchedEntry = loggedIn ? getCurrentUserData().watched.find((i) => i.id === id && i.type === type) : null;
+
+    const actionsHtml = loggedIn
+      ? `
+        <button id="modal-watchlist-btn" class="modal-action-btn ${inWatchlist ? "active" : ""}">
+          ${inWatchlist ? "✓ Na watchlist" : "+ Watchlist"}
+        </button>
+        <button id="modal-watched-btn" class="modal-action-btn ${watchedEntry ? "active" : ""}">
+          ${watchedEntry ? "✓ Visto" : "👁 Marcar como visto"}
+        </button>
+        <div class="rating-stars" id="modal-rating-stars">
+          ${renderStarsHtml(watchedEntry ? watchedEntry.rating : 0)}
+        </div>
+        ${
+          watchedEntry
+            ? `<div class="note-field">
+                 <textarea id="modal-note" placeholder="A tua nota pessoal sobre este filme/série...">${watchedEntry.note || ""}</textarea>
+                 <button id="modal-note-save" class="note-save-btn" type="button">Guardar nota</button>
+               </div>`
+            : ""
+        }
+      `
+      : `<span class="modal-login-hint">Inicia sessão para guardares na tua watchlist e avaliares.</span>`;
+
+    const providersHtml = (() => {
+      if (!ptProviders) return `<p class="providers-empty">Sem informação de streaming para Portugal.</p>`;
+      const groups = [
+        { key: "flatrate", label: "Subscrição" },
+        { key: "rent", label: "Aluguer" },
+        { key: "buy", label: "Compra" },
+      ];
+      const rows = groups
+        .filter((g) => ptProviders[g.key]?.length)
+        .map(
+          (g) => `
+          <div class="provider-group">
+            <span class="provider-group-label">${g.label}</span>
+            <div class="provider-logos">
+              ${ptProviders[g.key]
+                .map((p) => `<img class="provider-logo" src="${TMDB_IMAGE_URL}${p.logo_path}" alt="${p.provider_name}" title="${p.provider_name}">`)
+                .join("")}
+            </div>
+          </div>`
+        )
+        .join("");
+      return rows || `<p class="providers-empty">Sem informação de streaming para Portugal.</p>`;
+    })();
+
+    modalContent.innerHTML = `
+      <img class="modal-backdrop" src="${data.backdrop_path ? TMDB_BACKDROP_URL + data.backdrop_path : posterUrl(data.poster_path)}" alt="${title}">
+      <div class="modal-body">
+        <h2>${title}</h2>
+        ${data.tagline ? `<p class="modal-tagline">${data.tagline}</p>` : ""}
+        <div class="modal-meta">
+          <span>📅 ${date}</span>
+          <span>⏱️ ${runtime}</span>
+          <span class="rating">★ ${data.vote_average ? data.vote_average.toFixed(1) : "-"}</span>
+        </div>
+        <div class="modal-meta">${genres}</div>
+        ${trailer ? `<a class="trailer-link" href="https://www.youtube.com/watch?v=${trailer.key}" target="_blank" rel="noopener">▶ Ver trailer</a>` : ""}
+        <p class="modal-overview">${data.overview || "Sem descrição disponível."}</p>
+        <div class="modal-actions">${actionsHtml}</div>
+
+        <h3 class="modal-section-title">Onde assistir <span style="font-weight:400;color:var(--text-dimmer);font-size:0.7rem;">(JustWatch via TMDb)</span></h3>
+        <div class="providers-row">${providersHtml}</div>
+
+        ${
+          cast.length
+            ? `<h3 class="modal-section-title">Elenco</h3>
+               <div class="cast-row">
+                 ${cast
+                   .map(
+                     (c) => `
+                   <div class="cast-member" data-person-id="${c.id}">
+                     <img class="cast-photo" src="${c.profile_path ? TMDB_IMAGE_URL + c.profile_path : "https://placehold.co/90x90/1c2228/678?text=?"}" alt="${c.name}">
+                     <div class="cast-name">${c.name}</div>
+                     <div class="cast-character">${c.character || ""}</div>
+                   </div>`
+                   )
+                   .join("")}
+               </div>`
+            : ""
+        }
+
+        ${similar.length ? `<h3 class="modal-section-title">Recomendados</h3><div class="similar-row" id="modal-similar-row"></div>` : ""}
+      </div>
+    `;
+
+    document.querySelectorAll(".cast-member[data-person-id]").forEach((el) => {
+      el.addEventListener("click", () => openPersonModal(Number(el.dataset.personId)));
+    });
+
+    if (similar.length) {
+      renderGrid(document.getElementById("modal-similar-row"), similar, type);
+    }
+
+    if (loggedIn) {
+      document.getElementById("modal-watchlist-btn").addEventListener("click", () => {
+        toggleWatchlist(item);
+        openModal(id, type);
+      });
+
+      document.getElementById("modal-watched-btn").addEventListener("click", () => {
+        const entry = getCurrentUserData().watched.find((i) => i.id === id && i.type === type);
+        toggleWatched(item, entry ? undefined : 0);
+        openModal(id, type);
+      });
+
+      document.querySelectorAll("#modal-rating-stars .star").forEach((star) => {
+        star.addEventListener("click", () => {
+          toggleWatched(item, Number(star.dataset.star));
+          openModal(id, type);
+        });
+      });
+
+      const noteSaveBtn = document.getElementById("modal-note-save");
+      if (noteSaveBtn) {
+        noteSaveBtn.addEventListener("click", () => {
+          setWatchedNote(id, type, document.getElementById("modal-note").value.trim());
+          noteSaveBtn.textContent = "Guardado ✓";
+          setTimeout(() => (noteSaveBtn.textContent = "Guardar nota"), 1200);
+        });
+      }
+    }
+  } catch (err) {
+    modalContent.innerHTML = `<div class="empty-state">Erro ao carregar detalhes.</div>`;
+    console.error(err);
+  }
+}
+
+async function openPersonModal(personId) {
+  modalOverlay.classList.remove("hidden");
+  modalContent.innerHTML = `<div class="loading">A carregar...</div>`;
+
+  try {
+    const person = await tmdbFetch(`/person/${personId}`, { append_to_response: "combined_credits" });
+    if (!person.biography) {
+      try {
+        const enPerson = await tmdbFetch(`/person/${personId}`, { language: "en-US" });
+        person.biography = enPerson.biography;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    const works = (person.combined_credits?.cast || [])
+      .filter((w) => w.poster_path)
+      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+      .slice(0, 12);
+
+    modalContent.innerHTML = `
+      <div class="modal-body" style="padding-top:2.2rem;">
+        <img class="person-photo" src="${person.profile_path ? TMDB_IMAGE_URL + person.profile_path : "https://placehold.co/160x240/1c2228/678?text=?"}" alt="${person.name}">
+        <h2>${person.name}</h2>
+        ${person.birthday ? `<p class="modal-tagline">Nascimento: ${person.birthday}${person.place_of_birth ? ` · ${person.place_of_birth}` : ""}</p>` : ""}
+        <p class="person-bio">${person.biography || "Sem biografia disponível."}</p>
+        <div class="person-clear"></div>
+        ${works.length ? `<h3 class="modal-section-title">Conhecido(a) por</h3><div class="similar-row" id="person-works-row"></div>` : ""}
+      </div>
+    `;
+
+    if (works.length) {
+      renderGrid(
+        document.getElementById("person-works-row"),
+        works.map((w) => itemFromApiResult(w, w.media_type)),
+        null
+      );
+    }
+  } catch (err) {
+    modalContent.innerHTML = `<div class="empty-state">Erro ao carregar detalhes.</div>`;
+    console.error(err);
+  }
+}
+
+function closeModal() {
+  modalOverlay.classList.add("hidden");
+  modalContent.innerHTML = "";
+}
+
+modalClose.addEventListener("click", closeModal);
+modalOverlay.addEventListener("click", (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeModal();
+    closeAuthModal();
+    closePlayer();
+  }
+});
+
+// ---------- Consentimento de cookies ----------
+const COOKIE_CONSENT_KEY = "cinelista_cookie_consent";
+
+function initCookieBanner() {
+  const banner = document.getElementById("cookie-banner");
+  if (localStorage.getItem(COOKIE_CONSENT_KEY)) return;
+  banner.classList.remove("hidden");
+  document.getElementById("cookie-accept").addEventListener("click", () => {
+    localStorage.setItem(COOKIE_CONSENT_KEY, "accepted");
+    banner.classList.add("hidden");
+  });
+  document.getElementById("cookie-decline").addEventListener("click", () => {
+    localStorage.setItem(COOKIE_CONSENT_KEY, "declined");
+    banner.classList.add("hidden");
+  });
+}
+
+// ---------- Arranque ----------
+async function init() {
+  initCookieBanner();
+  refreshAuthUI();
+  await loadGenres();
+  loadDiscover();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch((err) => console.error(err));
+  }
+}
+
+init();

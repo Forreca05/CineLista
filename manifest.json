@@ -1,0 +1,12 @@
+{
+  "name": "CineLista",
+  "short_name": "CineLista",
+  "description": "Descobre filmes e séries, gere a tua watchlist e vê as tuas estatísticas.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#14181c",
+  "theme_color": "#14181c",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

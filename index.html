@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14181c">
+<meta name="description" content="Descobre filmes e séries populares, cria a tua watchlist, avalia o que vês e acompanha as tuas estatísticas de visualização — grátis, com dados da TMDb.">
+<title>CineLista - Descobre, Regista e Avalia Filmes e Séries</title>
+
+<!-- Open Graph: como o link aparece quando partilhado no WhatsApp/Facebook/Twitter -->
+<meta property="og:title" content="CineLista - Descobre, Regista e Avalia Filmes e Séries">
+<meta property="og:description" content="Cria a tua watchlist, marca o que já viste, avalia e vê as tuas estatísticas de filmes e séries.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icon.svg">
+<meta name="twitter:card" content="summary">
+
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="canonical" href="index.html">
+<!-- Google AdSense: depois de aprovado, substitui ca-pub-XXXXXXXXXXXXXXXX pelo teu ID de editor -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+<!-- Verificação de propriedade do site no AdSense (a Google dá-te esta tag depois de adicionares o site) -->
+<!-- <meta name="google-adsense-account" content="ca-pub-XXXXXXXXXXXXXXXX"> -->
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <h1 class="logo">Cine<span>Lista</span></h1>
+
+      <nav class="main-nav">
+        <button class="nav-link active" data-view="discover">Descobrir</button>
+        <button class="nav-link" data-view="watchlist">A Minha Lista</button>
+        <button class="nav-link" data-view="stats">Estatísticas</button>
+        <button class="nav-link" data-view="classics">Clássicos Grátis</button>
+      </nav>
+
+      <div class="header-right">
+        <div class="search-wrap">
+          <form id="search-form">
+            <input type="text" id="search-input" placeholder="Pesquisar..." autocomplete="off">
+          </form>
+          <div id="search-suggestions" class="search-suggestions hidden"></div>
+        </div>
+
+        <div class="account-area">
+          <button id="auth-btn" class="btn-outline">Entrar</button>
+          <div id="user-menu" class="user-menu hidden">
+            <button id="user-avatar" class="avatar"></button>
+            <div id="user-dropdown" class="user-dropdown hidden">
+              <span id="user-name-label" class="user-name-label"></span>
+              <button id="export-data-btn">Exportar dados</button>
+              <button id="import-data-btn">Importar dados</button>
+              <input type="file" id="import-file-input" accept="application/json" class="hidden">
+              <button id="logout-btn">Terminar sessão</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="type-tabs" class="tabs">
+      <button class="tab-btn active" data-type="movie">Filmes</button>
+      <button class="tab-btn" data-type="tv">Séries</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="api-key-warning" class="warning hidden">
+      Ainda não configuraste a tua API key da TMDb. Abre o ficheiro <code>config.js</code> e cola a tua key gratuita.
+    </div>
+
+    <!-- Vista: Descobrir -->
+    <section id="view-discover" class="view active">
+      <section id="hero" class="hero hidden">
+        <div class="hero-backdrop-wrap">
+          <img id="hero-backdrop" class="hero-backdrop" src="" alt="">
+          <div class="hero-gradient"></div>
+        </div>
+        <div class="hero-info">
+          <span class="hero-tag">Em destaque</span>
+          <h2 id="hero-title" class="hero-title"></h2>
+          <p id="hero-overview" class="hero-overview"></p>
+          <div class="hero-actions">
+            <button id="hero-details-btn" class="btn-primary hero-btn">▶ Ver detalhes</button>
+            <button id="hero-watchlist-btn" class="btn-outline hero-btn">+ Watchlist</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="filter-bar">
+        <select id="genre-filter">
+          <option value="">Todos os géneros</option>
+        </select>
+        <select id="sort-filter">
+          <option value="popularity.desc">Mais populares</option>
+          <option value="vote_average.desc">Melhor avaliados</option>
+          <option value="release_date.desc">Mais recentes</option>
+        </select>
+        <button id="random-pick-btn" class="btn-outline" type="button">🎲 Não sabes o que ver?</button>
+      </div>
+
+      <h2 id="section-title" class="view-title hidden"></h2>
+      <div id="loading" class="loading hidden">A carregar...</div>
+
+      <!-- Espaço de anúncio: depois de aprovado no AdSense, substitui isto pelo <ins class="adsbygoogle">
+           que a Google te der para esta unidade de anúncio -->
+      <div class="ad-slot">Espaço de anúncio</div>
+
+      <div id="rows-container"></div>
+
+      <section id="grid" class="grid hidden"></section>
+      <button id="load-more-btn" class="btn-outline load-more hidden">Carregar mais</button>
+    </section>
+
+    <!-- Vista: A Minha Lista -->
+    <section id="view-watchlist" class="view">
+      <div id="watchlist-login-required" class="empty-state hidden">
+        Inicia sessão para veres a tua lista.
+      </div>
+      <div id="watchlist-content" class="hidden">
+        <div class="tabs sub-tabs">
+          <button class="tab-btn active" data-list="towatch">Por ver</button>
+          <button class="tab-btn" data-list="watched">Vistos</button>
+        </div>
+        <section id="watchlist-grid" class="grid"></section>
+      </div>
+    </section>
+
+    <!-- Vista: Estatísticas -->
+    <section id="view-stats" class="view">
+      <div id="stats-login-required" class="empty-state hidden">
+        Inicia sessão para veres as tuas estatísticas.
+      </div>
+      <div id="stats-content" class="hidden">
+        <h2 class="view-title">As tuas estatísticas</h2>
+        <div class="stats-cards">
+          <div class="stat-card">
+            <span id="stat-watched" class="stat-number">0</span>
+            <span class="stat-label">Vistos</span>
+          </div>
+          <div class="stat-card">
+            <span id="stat-towatch" class="stat-number">0</span>
+            <span class="stat-label">Na watchlist</span>
+          </div>
+          <div class="stat-card">
+            <span id="stat-avg-rating" class="stat-number">-</span>
+            <span class="stat-label">Avaliação média</span>
+          </div>
+          <div class="stat-card">
+            <span id="stat-favorite-genre" class="stat-number">-</span>
+            <span class="stat-label">Género favorito</span>
+          </div>
+          <div class="stat-card">
+            <span id="stat-watch-time" class="stat-number">0h</span>
+            <span class="stat-label">Tempo visto</span>
+          </div>
+        </div>
+
+        <h3 class="genres-title">Géneros mais vistos</h3>
+        <div id="genre-chart" class="genre-chart"></div>
+
+        <h3 class="genres-title">Distribuição de avaliações</h3>
+        <div id="rating-chart" class="genre-chart"></div>
+
+        <h3 class="genres-title">Atividade por ano</h3>
+        <div id="year-chart" class="genre-chart"></div>
+      </div>
+    </section>
+
+    <!-- Vista: Clássicos Grátis -->
+    <section id="view-classics" class="view">
+      <h2 class="view-title">Clássicos de domínio público</h2>
+      <p class="classics-intro">
+        Filmes cujos direitos de autor já expiraram — podes vê-los aqui mesmo, na íntegra e de graça,
+        através do <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>.
+        100% legal.
+      </p>
+      <section id="classics-grid" class="grid"></section>
+    </section>
+  </main>
+
+  <!-- Modal do player de vídeo -->
+  <div id="player-overlay" class="modal-overlay hidden">
+    <div class="modal player-modal">
+      <button id="player-close" class="modal-close">&times;</button>
+      <div class="player-frame-wrap">
+        <iframe id="player-frame" src="" allowfullscreen frameborder="0"></iframe>
+      </div>
+      <div class="player-info">
+        <h2 id="player-title"></h2>
+        <p id="player-meta" class="modal-tagline"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de detalhe -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <button id="modal-close" class="modal-close">&times;</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Modal de autenticação -->
+  <div id="auth-overlay" class="modal-overlay hidden">
+    <div class="modal auth-modal">
+      <button id="auth-close" class="modal-close">&times;</button>
+      <div class="auth-body">
+        <h2 id="auth-title">Entrar</h2>
+        <form id="auth-form">
+          <label>Nome de utilizador
+            <input type="text" id="auth-username" required autocomplete="username">
+          </label>
+          <label>Palavra-passe
+            <input type="password" id="auth-password" required autocomplete="current-password">
+          </label>
+          <p id="auth-error" class="auth-error hidden"></p>
+          <button type="submit" class="btn-primary" id="auth-submit">Entrar</button>
+        </form>
+        <p class="auth-switch">
+          <span id="auth-switch-text">Ainda não tens conta?</span>
+          <button id="auth-switch-btn" type="button">Regista-te</button>
+        </p>
+        <p class="auth-note">A tua conta fica guardada só neste navegador.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>Dados fornecidos por <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDb</a>. Este produto usa a API da TMDb mas não é endossado ou certificado pela TMDb.</p>
+    <p><a href="privacidade.html">Política de Privacidade</a></p>
+  </footer>
+
+  <div id="cookie-banner" class="cookie-banner hidden">
+    <p>Este site usa cookies para funcionar e, quando os anúncios estiverem ativos, para os personalizar. <a href="privacidade.html">Saber mais</a>.</p>
+    <div class="cookie-actions">
+      <button id="cookie-decline" class="btn-outline">Recusar</button>
+      <button id="cookie-accept" class="btn-primary">Aceitar</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
