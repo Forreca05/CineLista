@@ -125,6 +125,88 @@ playerOverlay.addEventListener("click", (e) => {
   if (e.target === playerOverlay) closePlayer();
 });
 
+// ---------- Comentários / reviews partilhados (Supabase) ----------
+function hasValidSupabase() {
+  return (
+    typeof SUPABASE_URL === "string" &&
+    SUPABASE_URL &&
+    SUPABASE_URL !== "COLA_AQUI_O_TEU_SUPABASE_URL" &&
+    typeof SUPABASE_ANON_KEY === "string" &&
+    SUPABASE_ANON_KEY &&
+    SUPABASE_ANON_KEY !== "COLA_AQUI_A_TUA_ANON_KEY"
+  );
+}
+
+let supabaseClient = null;
+function getSupabaseClient() {
+  if (!hasValidSupabase()) return null;
+  if (!supabaseClient) supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  return supabaseClient;
+}
+
+async function loadComments(movieId, type) {
+  const client = getSupabaseClient();
+  if (!client) return null;
+  const { data, error } = await client
+    .from("comments")
+    .select("*")
+    .eq("movie_id", movieId)
+    .eq("media_type", type)
+    .order("created_at", { ascending: false });
+  if (error) {
+    console.error(error);
+    return [];
+  }
+  return data;
+}
+
+async function submitComment(movieId, type, author, body, rating) {
+  const client = getSupabaseClient();
+  if (!client) return { ok: false };
+  const { error } = await client
+    .from("comments")
+    .insert({ movie_id: movieId, media_type: type, author, body, rating: rating || null });
+  if (error) {
+    console.error(error);
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
+
+function renderComments(containerId, comments) {
+  const container = document.getElementById(containerId);
+  if (comments === null) {
+    container.innerHTML = `<p class="providers-empty">Comentários indisponíveis — configura o Supabase em <code>supabase-config.js</code>.</p>`;
+    return;
+  }
+  if (!comments.length) {
+    container.innerHTML = `<p class="providers-empty">Ainda sem comentários. Sê o primeiro a partilhar a tua opinião.</p>`;
+    return;
+  }
+  container.innerHTML = comments
+    .map((c) => {
+      const date = new Date(c.created_at).toLocaleDateString("pt-PT");
+      const stars = c.rating ? `<span class="comment-rating">${"★".repeat(c.rating)}${"☆".repeat(5 - c.rating)}</span>` : "";
+      return `
+        <div class="comment-item">
+          <div class="comment-header">
+            <span class="comment-author">${escapeHtml(c.author)}</span>
+            ${stars}
+            <span class="comment-date">${date}</span>
+          </div>
+          <p class="comment-body">${escapeHtml(c.body)}</p>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
 // ---------- TMDb ----------
 function hasValidApiKey() {
   return typeof TMDB_API_KEY === "string" && TMDB_API_KEY && TMDB_API_KEY !== "COLA_AQUI_A_TUA_API_KEY";
@@ -1004,6 +1086,17 @@ async function openModal(id, type) {
         }
 
         ${similar.length ? `<h3 class="modal-section-title">Recomendados</h3><div class="similar-row" id="modal-similar-row"></div>` : ""}
+
+        <h3 class="modal-section-title">Comentários</h3>
+        <form id="comment-form" class="comment-form">
+          ${loggedIn ? "" : `<input type="text" id="comment-author" placeholder="O teu nome" maxlength="40" required>`}
+          <div class="rating-stars" id="comment-rating-stars">${renderStarsHtml(0)}</div>
+          <textarea id="comment-body" placeholder="Escreve a tua opinião sobre este filme/série..." maxlength="500" required></textarea>
+          <button type="submit" class="btn-primary comment-submit-btn">Publicar comentário</button>
+        </form>
+        <div id="comments-list" class="comments-list">
+          <p class="providers-empty">A carregar comentários...</p>
+        </div>
       </div>
     `;
 
@@ -1014,6 +1107,41 @@ async function openModal(id, type) {
     if (similar.length) {
       renderGrid(document.getElementById("modal-similar-row"), similar, type);
     }
+
+    let commentRating = 0;
+    document.querySelectorAll("#comment-rating-stars .star").forEach((star) => {
+      star.addEventListener("click", () => {
+        commentRating = Number(star.dataset.star);
+        document.querySelectorAll("#comment-rating-stars .star").forEach((s, i) => s.classList.toggle("filled", i < commentRating));
+      });
+    });
+
+    loadComments(id, type).then((comments) => renderComments("comments-list", comments));
+
+    document.getElementById("comment-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const author = loggedIn ? getCurrentUsername() : document.getElementById("comment-author").value.trim();
+      const body = document.getElementById("comment-body").value.trim();
+      if (!author || !body) return;
+
+      const submitBtn = document.querySelector(".comment-submit-btn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "A publicar...";
+
+      const result = await submitComment(id, type, author, body, commentRating);
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Publicar comentário";
+
+      if (result.ok) {
+        document.getElementById("comment-form").reset();
+        commentRating = 0;
+        document.querySelectorAll("#comment-rating-stars .star").forEach((s) => s.classList.remove("filled"));
+        loadComments(id, type).then((comments) => renderComments("comments-list", comments));
+      } else {
+        alert(hasValidSupabase() ? "Não foi possível publicar o comentário. Tenta novamente." : "Comentários indisponíveis — configura o Supabase em supabase-config.js.");
+      }
+    });
 
     if (loggedIn) {
       document.getElementById("modal-watchlist-btn").addEventListener("click", () => {

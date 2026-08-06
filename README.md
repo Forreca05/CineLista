@@ -12,6 +12,7 @@ Dados de filmes e séries fornecidos pela [TMDb (The Movie Database)](https://ww
 - **Estatísticas** — total visto, tempo visto, avaliação média, géneros favoritos, distribuição de avaliações, atividade por ano
 - **Ficha de filme/série** — sinopse, elenco (com página do ator), trailer, onde assistir (streaming/aluguer/compra em Portugal), recomendações semelhantes
 - **Clássicos Grátis** — filmes de domínio público reproduzíveis diretamente no site, 100% legal
+- **Comentários** — reviews públicas por filme/série, partilhadas entre todos os visitantes (base de dados Supabase)
 - **Exportar/Importar dados** — backup da tua watchlist e histórico em JSON
 - **PWA** — instalável como aplicação, com ícone e ecrã inicial próprios
 - Tema escuro inspirado na [Letterboxd](https://letterboxd.com)
@@ -29,18 +30,29 @@ Dados de filmes e séries fornecidos pela [TMDb (The Movie Database)](https://ww
 
 **Importante:** `config.js` está no `.gitignore` e nunca deve ser enviado para um repositório público — contém a tua API key pessoal.
 
+### Ativar os comentários (opcional)
+
+Os comentários precisam de uma base de dados partilhada — sem isto, a secção de comentários mostra uma mensagem a dizer que está por configurar, mas o resto do site funciona normalmente.
+
+1. Cria conta grátis em [supabase.com](https://supabase.com) e cria um novo projeto
+2. Vai a **SQL Editor** → New query → cola o conteúdo de `supabase-setup.sql` → Run (isto cria a tabela de comentários)
+3. Vai a **Settings → API** e copia o "Project URL" e a chave "anon public"
+4. Copia `supabase-config.example.js` para `supabase-config.js` e cola essas duas credenciais
+
 ## Estrutura do projeto
 
 ```
-index.html          Estrutura principal do site
-style.css            Estilos
-script.js            Toda a lógica (TMDb, contas, watchlist, estatísticas, player)
-config.example.js    Modelo do ficheiro de configuração (copiar para config.js)
-manifest.json        Manifesto da PWA
-sw.js                Service worker (cache offline)
-icon.svg             Ícone da aplicação
-privacidade.html      Política de privacidade
-robots.txt / sitemap.xml   SEO básico
+index.html                 Estrutura principal do site
+style.css                   Estilos
+script.js                   Toda a lógica (TMDb, contas, watchlist, estatísticas, comentários, player)
+config.example.js           Modelo do ficheiro de configuração da TMDb (copiar para config.js)
+supabase-config.example.js  Modelo do ficheiro de configuração do Supabase (copiar para supabase-config.js)
+supabase-setup.sql          Script SQL para criar a tabela de comentários no Supabase
+manifest.json               Manifesto da PWA
+sw.js                       Service worker (cache offline)
+icon.svg                    Ícone da aplicação
+privacidade.html            Política de privacidade
+robots.txt / sitemap.xml    SEO básico
 ```
 
 ## Monetização (opcional)
