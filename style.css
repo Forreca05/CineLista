@@ -1137,11 +1137,12 @@ footer p {
   width: auto;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1220px) {
   .main-nav {
     order: 3;
     width: 100%;
     justify-content: center;
+    flex-wrap: wrap;
   }
 }
 
