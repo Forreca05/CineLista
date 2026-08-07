@@ -710,6 +710,57 @@ function setWatchedNote(id, type, note) {
   });
 }
 
+// ---------- Tracking de episódios/temporadas (séries) ----------
+function episodeKey(season, episode) {
+  return `S${season}E${episode}`;
+}
+
+function getWatchedEpisodes(id, type) {
+  if (!isLoggedIn()) return [];
+  const entry = getCurrentUserData().watched.find((i) => i.id === id && i.type === type);
+  return entry?.episodes || [];
+}
+
+function isEpisodeWatched(id, type, season, episode) {
+  return getWatchedEpisodes(id, type).includes(episodeKey(season, episode));
+}
+
+function ensureWatchedEntry(user, item) {
+  let entry = user.watched.find((i) => i.id === item.id && i.type === item.type);
+  if (!entry) {
+    entry = { ...item, rating: 0, note: "", episodes: [], watchedAt: Date.now() };
+    user.watched.push(entry);
+    const wIdx = user.watchlist.findIndex((i) => i.id === item.id && i.type === item.type);
+    if (wIdx >= 0) user.watchlist.splice(wIdx, 1);
+  }
+  if (!entry.episodes) entry.episodes = [];
+  return entry;
+}
+
+function toggleEpisodeWatched(item, season, episode) {
+  if (!isLoggedIn()) return openAuthModal("login");
+  const key = episodeKey(season, episode);
+  updateUserData((user) => {
+    const entry = ensureWatchedEntry(user, item);
+    const idx = entry.episodes.indexOf(key);
+    if (idx >= 0) entry.episodes.splice(idx, 1);
+    else entry.episodes.push(key);
+  });
+}
+
+function setSeasonWatched(item, season, episodeNumbers, watched) {
+  if (!isLoggedIn()) return openAuthModal("login");
+  updateUserData((user) => {
+    const entry = ensureWatchedEntry(user, item);
+    episodeNumbers.forEach((ep) => {
+      const key = episodeKey(season, ep);
+      const idx = entry.episodes.indexOf(key);
+      if (watched && idx === -1) entry.episodes.push(key);
+      else if (!watched && idx >= 0) entry.episodes.splice(idx, 1);
+    });
+  });
+}
+
 function itemFromApiResult(result, type) {
   return {
     id: result.id,
@@ -1245,6 +1296,8 @@ async function openModal(id, type) {
     const cast = (data.credits?.cast || []).slice(0, 8);
     const similar = (data.similar?.results || []).slice(0, 8);
     const ptProviders = data["watch/providers"]?.results?.PT;
+    const seasons = type === "tv" ? (data.seasons || []).filter((s) => s.season_number > 0) : [];
+    const nextEpisode = data.next_episode_to_air;
 
     const item = {
       id: data.id,
@@ -1326,6 +1379,37 @@ async function openModal(id, type) {
         <div class="providers-row">${providersHtml}</div>
 
         ${
+          nextEpisode
+            ? `<div class="next-episode-banner">
+                 📅 Próximo episódio: <strong>T${nextEpisode.season_number}E${nextEpisode.episode_number}</strong>
+                 ${nextEpisode.name ? `"${nextEpisode.name}"` : ""} — estreia a ${new Date(nextEpisode.air_date).toLocaleDateString("pt-PT")}
+               </div>`
+            : ""
+        }
+
+        ${
+          seasons.length
+            ? `<h3 class="modal-section-title">Temporadas e Episódios</h3>
+               <div id="seasons-container">
+                 ${seasons
+                   .map((s) => {
+                     const watchedCount = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${s.season_number}E`)).length;
+                     return `
+                     <div class="season-block" data-season="${s.season_number}" data-episode-count="${s.episode_count}">
+                       <button class="season-header" type="button">
+                         <span>${s.name}</span>
+                         <span class="season-progress">${watchedCount}/${s.episode_count} vistos ▾</span>
+                       </button>
+                       <div class="season-episodes hidden"></div>
+                     </div>
+                   `;
+                   })
+                   .join("")}
+               </div>`
+            : ""
+        }
+
+        ${
           cast.length
             ? `<h3 class="modal-section-title">Elenco</h3>
                <div class="cast-row">
@@ -1360,6 +1444,66 @@ async function openModal(id, type) {
 
     document.querySelectorAll(".cast-member[data-person-id]").forEach((el) => {
       el.addEventListener("click", () => openPersonModal(Number(el.dataset.personId)));
+    });
+
+    document.querySelectorAll(".season-block").forEach((block) => {
+      const seasonNum = Number(block.dataset.season);
+      const episodesContainer = block.querySelector(".season-episodes");
+      const header = block.querySelector(".season-header");
+
+      header.addEventListener("click", async () => {
+        const wasHidden = episodesContainer.classList.contains("hidden");
+        document.querySelectorAll(".season-episodes").forEach((el) => el.classList.add("hidden"));
+        if (!wasHidden) return;
+
+        episodesContainer.classList.remove("hidden");
+        if (episodesContainer.dataset.loaded) return;
+
+        episodesContainer.innerHTML = `<div class="loading">A carregar...</div>`;
+        try {
+          const seasonData = await tmdbFetch(`/tv/${id}/season/${seasonNum}`);
+          const episodes = seasonData.episodes || [];
+          episodesContainer.dataset.loaded = "true";
+          episodesContainer.innerHTML = `
+            ${loggedIn ? `<button class="mark-season-btn" type="button" data-season="${seasonNum}">Marcar toda a temporada como vista</button>` : ""}
+            ${episodes
+              .map(
+                (ep) => `
+              <label class="episode-row">
+                <input type="checkbox" class="episode-checkbox" data-season="${seasonNum}" data-episode="${ep.episode_number}" ${isEpisodeWatched(id, type, seasonNum, ep.episode_number) ? "checked" : ""} ${loggedIn ? "" : "disabled"}>
+                <span class="episode-number">E${ep.episode_number}</span>
+                <span class="episode-name">${ep.name || ""}</span>
+                <span class="episode-date">${ep.air_date ? new Date(ep.air_date).toLocaleDateString("pt-PT") : ""}</span>
+              </label>
+            `
+              )
+              .join("")}
+          `;
+
+          if (loggedIn) {
+            episodesContainer.querySelectorAll(".episode-checkbox").forEach((cb) => {
+              cb.addEventListener("change", () => {
+                toggleEpisodeWatched(item, Number(cb.dataset.season), Number(cb.dataset.episode));
+                const total = Number(block.dataset.episodeCount);
+                const watched = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
+                block.querySelector(".season-progress").textContent = `${watched}/${total} vistos ▾`;
+              });
+            });
+
+            episodesContainer.querySelector(".mark-season-btn")?.addEventListener("click", () => {
+              const episodeNumbers = episodes.map((ep) => ep.episode_number);
+              const total = Number(block.dataset.episodeCount);
+              const watchedNow = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
+              const markAll = watchedNow < total;
+              setSeasonWatched(item, seasonNum, episodeNumbers, markAll);
+              openModal(id, type);
+            });
+          }
+        } catch (err) {
+          episodesContainer.innerHTML = `<div class="empty-state">Erro ao carregar episódios.</div>`;
+          console.error(err);
+        }
+      });
     });
 
     if (similar.length) {

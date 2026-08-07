@@ -1389,3 +1389,154 @@ footer p {
   width: auto;
   padding: 0.7rem 1.6rem;
 }
+
+/* Próximo episódio / temporadas */
+.next-episode-banner {
+  background: var(--card);
+  border-left: 3px solid var(--green);
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: #d5d8dd;
+  margin-bottom: 1rem;
+}
+
+.season-block {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 0.6rem;
+  overflow: hidden;
+}
+
+.season-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  background: var(--card);
+  border: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.season-progress {
+  color: var(--text-dim);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.season-episodes {
+  padding: 0.6rem 1rem 1rem;
+}
+
+.mark-season-btn {
+  display: block;
+  margin-bottom: 0.8rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  border: 1px solid var(--green);
+  background: transparent;
+  color: var(--green);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mark-season-btn:hover {
+  background: var(--green);
+  color: #04150a;
+}
+
+.episode-row {
+  display: grid;
+  grid-template-columns: auto 40px 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.episode-row:first-of-type {
+  border-top: none;
+}
+
+.episode-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.episode-number {
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+.episode-name {
+  color: var(--text);
+}
+
+.episode-date {
+  color: var(--text-dimmer);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* Calendário */
+.calendar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.calendar-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--card);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  cursor: pointer;
+}
+
+.calendar-item:hover {
+  background: var(--card-hover);
+}
+
+.calendar-poster {
+  width: 50px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.calendar-info {
+  flex: 1;
+}
+
+.calendar-show-title {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.calendar-episode-info {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  margin-top: 0.15rem;
+}
+
+.calendar-date {
+  color: var(--green);
+  font-weight: 700;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
