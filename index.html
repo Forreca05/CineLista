@@ -31,6 +31,7 @@
       <nav class="main-nav">
         <button class="nav-link active" data-view="discover">Descobrir</button>
         <button class="nav-link" data-view="watchlist">A Minha Lista</button>
+        <button class="nav-link" data-view="calendar">Calendário</button>
         <button class="nav-link" data-view="lists">Coleções</button>
         <button class="nav-link" data-view="quiz">Quiz</button>
         <button class="nav-link" data-view="stats">Estatísticas</button>
@@ -129,6 +130,18 @@
           <button id="share-list-btn" class="btn-outline" type="button">🔗 Partilhar esta lista</button>
         </div>
         <section id="watchlist-grid" class="grid"></section>
+      </div>
+    </section>
+
+    <!-- Vista: Calendário de estreias -->
+    <section id="view-calendar" class="view">
+      <div id="calendar-login-required" class="empty-state hidden">
+        Inicia sessão para veres o calendário de estreias das séries na tua watchlist.
+      </div>
+      <div id="calendar-content" class="hidden">
+        <h2 class="view-title">Próximos episódios</h2>
+        <p class="classics-intro">Séries na tua watchlist com data de estreia de novo episódio confirmada.</p>
+        <div id="calendar-list" class="calendar-list"></div>
       </div>
     </section>
 

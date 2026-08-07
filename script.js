@@ -659,6 +659,7 @@ function refreshCurrentView() {
   else if (state.view === "classics") renderClassicsView();
   else if (state.view === "lists") renderCuratedLists();
   else if (state.view === "quiz") initQuizIfNeeded();
+  else if (state.view === "calendar") renderCalendarView();
 }
 
 navLinks.forEach((link) => {
@@ -1143,6 +1144,64 @@ function renderWatchlistView() {
       else toggleWatched(item);
     },
   });
+}
+
+// ---------- Vista: Calendário de estreias ----------
+async function renderCalendarView() {
+  const loginRequired = document.getElementById("calendar-login-required");
+  const content = document.getElementById("calendar-content");
+  const list = document.getElementById("calendar-list");
+
+  if (!isLoggedIn()) {
+    loginRequired.classList.remove("hidden");
+    content.classList.add("hidden");
+    return;
+  }
+  loginRequired.classList.add("hidden");
+  content.classList.remove("hidden");
+  list.innerHTML = `<div class="loading">A carregar...</div>`;
+
+  const shows = getCurrentUserData().watchlist.filter((i) => i.type === "tv");
+  if (!shows.length) {
+    list.innerHTML = `<div class="empty-state">Ainda não tens séries na watchlist. Adiciona algumas para veres aqui as próximas estreias.</div>`;
+    return;
+  }
+
+  try {
+    const details = await Promise.all(shows.map((s) => tmdbFetch(`/tv/${s.id}`).catch(() => null)));
+    const upcoming = shows
+      .map((show, i) => ({ show, next: details[i]?.next_episode_to_air }))
+      .filter((entry) => entry.next?.air_date)
+      .sort((a, b) => new Date(a.next.air_date) - new Date(b.next.air_date));
+
+    if (!upcoming.length) {
+      list.innerHTML = `<div class="empty-state">Nenhuma das tuas séries na watchlist tem data de estreia confirmada de momento.</div>`;
+      return;
+    }
+
+    list.innerHTML = upcoming
+      .map(({ show, next }) => {
+        const dateLabel = new Date(next.air_date).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" });
+        return `
+          <div class="calendar-item" data-id="${show.id}" data-type="tv">
+            <img class="calendar-poster" src="${posterUrl(show.poster_path)}" alt="${show.title}">
+            <div class="calendar-info">
+              <div class="calendar-show-title">${show.title}</div>
+              <div class="calendar-episode-info">T${next.season_number}E${next.episode_number}${next.name ? ` — "${next.name}"` : ""}</div>
+            </div>
+            <div class="calendar-date">${dateLabel}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    list.querySelectorAll(".calendar-item").forEach((el) => {
+      el.addEventListener("click", () => openModal(Number(el.dataset.id), el.dataset.type));
+    });
+  } catch (err) {
+    list.innerHTML = `<div class="empty-state">Erro ao carregar o calendário.</div>`;
+    console.error(err);
+  }
 }
 
 // ---------- Vista: Estatísticas ----------
