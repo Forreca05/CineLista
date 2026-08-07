@@ -31,7 +31,6 @@
       <nav class="main-nav">
         <button class="nav-link active" data-view="discover">Descobrir</button>
         <button class="nav-link" data-view="watchlist">A Minha Lista</button>
-        <button class="nav-link" data-view="calendar">Calendário</button>
         <button class="nav-link" data-view="lists">Coleções</button>
         <button class="nav-link" data-view="quiz">Quiz</button>
         <button class="nav-link" data-view="stats">Estatísticas</button>
@@ -47,11 +46,13 @@
         </div>
 
         <div class="account-area">
+          <button id="calendar-icon-btn" class="icon-header-btn hidden" title="Calendário de estreias" type="button">📅</button>
           <button id="auth-btn" class="btn-outline">Entrar</button>
           <div id="user-menu" class="user-menu hidden">
             <button id="user-avatar" class="avatar"></button>
             <div id="user-dropdown" class="user-dropdown hidden">
               <span id="user-name-label" class="user-name-label"></span>
+              <button id="edit-profile-btn">Editar perfil</button>
               <button id="export-data-btn">Exportar dados</button>
               <button id="import-data-btn">Importar dados</button>
               <input type="file" id="import-file-input" accept="application/json" class="hidden">
@@ -264,6 +265,27 @@
           <button id="auth-switch-btn" type="button">Regista-te</button>
         </p>
         <p class="auth-note">A tua conta fica guardada só neste navegador.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de edição de perfil -->
+  <div id="profile-overlay" class="modal-overlay hidden">
+    <div class="modal auth-modal">
+      <button id="profile-close" class="modal-close">&times;</button>
+      <div class="auth-body">
+        <h2>Editar perfil</h2>
+        <form id="profile-form">
+          <label>Nome de utilizador
+            <input type="text" id="profile-username" required>
+          </label>
+          <label>Nova palavra-passe <span style="font-weight:400;color:var(--text-dimmer);">(deixa em branco para não alterar)</span>
+            <input type="password" id="profile-password" autocomplete="new-password">
+          </label>
+          <p id="profile-error" class="auth-error hidden"></p>
+          <button type="submit" class="btn-primary">Guardar alterações</button>
+        </form>
+        <button id="delete-account-btn" class="delete-account-btn" type="button">Eliminar conta</button>
       </div>
     </div>
   </div>

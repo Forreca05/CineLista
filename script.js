@@ -32,6 +32,7 @@ const userAvatar = document.getElementById("user-avatar");
 const userDropdown = document.getElementById("user-dropdown");
 const userNameLabel = document.getElementById("user-name-label");
 const logoutBtn = document.getElementById("logout-btn");
+const calendarIconBtn = document.getElementById("calendar-icon-btn");
 
 const authOverlay = document.getElementById("auth-overlay");
 const authClose = document.getElementById("auth-close");
@@ -43,6 +44,15 @@ const authError = document.getElementById("auth-error");
 const authSubmit = document.getElementById("auth-submit");
 const authSwitchText = document.getElementById("auth-switch-text");
 const authSwitchBtn = document.getElementById("auth-switch-btn");
+
+const editProfileBtn = document.getElementById("edit-profile-btn");
+const profileOverlay = document.getElementById("profile-overlay");
+const profileClose = document.getElementById("profile-close");
+const profileForm = document.getElementById("profile-form");
+const profileUsername = document.getElementById("profile-username");
+const profilePassword = document.getElementById("profile-password");
+const profileError = document.getElementById("profile-error");
+const deleteAccountBtn = document.getElementById("delete-account-btn");
 
 const searchSuggestions = document.getElementById("search-suggestions");
 const randomPickBtn = document.getElementById("random-pick-btn");
@@ -521,11 +531,33 @@ function logoutUser() {
   showView("discover");
 }
 
+function updateProfile(oldUsername, newUsername, newPassword) {
+  const users = getUsers();
+  if (newUsername !== oldUsername) {
+    if (!newUsername) return { ok: false, error: "O nome de utilizador não pode ficar vazio." };
+    if (users[newUsername]) return { ok: false, error: "Esse nome de utilizador já existe." };
+    users[newUsername] = users[oldUsername];
+    delete users[oldUsername];
+  }
+  if (newPassword) users[newUsername].password = newPassword;
+  saveUsers(users);
+  if (newUsername !== oldUsername) setCurrentUsername(newUsername);
+  return { ok: true };
+}
+
+function deleteAccount(username) {
+  const users = getUsers();
+  delete users[username];
+  saveUsers(users);
+  setCurrentUsername(null);
+}
+
 // ---------- UI de autenticação ----------
 function refreshAuthUI() {
   if (isLoggedIn()) {
     authBtn.classList.add("hidden");
     userMenu.classList.remove("hidden");
+    calendarIconBtn.classList.remove("hidden");
     const username = getCurrentUsername();
     userAvatar.textContent = username.charAt(0);
     userNameLabel.textContent = username;
@@ -533,8 +565,11 @@ function refreshAuthUI() {
     authBtn.classList.remove("hidden");
     userMenu.classList.add("hidden");
     userDropdown.classList.add("hidden");
+    calendarIconBtn.classList.add("hidden");
   }
 }
+
+calendarIconBtn.addEventListener("click", () => showView("calendar"));
 
 function openAuthModal(mode = "login") {
   state.authMode = mode;
@@ -603,6 +638,48 @@ document.addEventListener("click", (e) => {
 });
 
 logoutBtn.addEventListener("click", logoutUser);
+
+editProfileBtn.addEventListener("click", () => {
+  userDropdown.classList.add("hidden");
+  profileUsername.value = getCurrentUsername();
+  profilePassword.value = "";
+  profileError.classList.add("hidden");
+  profileOverlay.classList.remove("hidden");
+});
+
+function closeProfileModal() {
+  profileOverlay.classList.add("hidden");
+}
+
+profileClose.addEventListener("click", closeProfileModal);
+profileOverlay.addEventListener("click", (e) => {
+  if (e.target === profileOverlay) closeProfileModal();
+});
+
+profileForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const oldUsername = getCurrentUsername();
+  const newUsername = profileUsername.value.trim();
+  const newPassword = profilePassword.value;
+
+  const result = updateProfile(oldUsername, newUsername, newPassword);
+  if (!result.ok) {
+    profileError.textContent = result.error;
+    profileError.classList.remove("hidden");
+    return;
+  }
+
+  closeProfileModal();
+  refreshAuthUI();
+});
+
+deleteAccountBtn.addEventListener("click", () => {
+  if (!confirm("Tens a certeza que queres eliminar a tua conta? Isto apaga a tua watchlist, histórico e notas para sempre.")) return;
+  deleteAccount(getCurrentUsername());
+  closeProfileModal();
+  refreshAuthUI();
+  showView("discover");
+});
 
 exportDataBtn.addEventListener("click", () => {
   const username = getCurrentUsername();
@@ -1695,6 +1772,7 @@ document.addEventListener("keydown", (e) => {
     closeModal();
     closeAuthModal();
     closePlayer();
+    closeProfileModal();
   }
 });
 
