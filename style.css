@@ -1046,6 +1046,13 @@ main {
   white-space: nowrap;
 }
 
+.card-progress {
+  font-size: 0.72rem;
+  color: var(--orange);
+  margin-top: 0.3rem;
+  font-weight: 600;
+}
+
 /* Pessoa (ator) */
 .person-photo {
   width: 160px;

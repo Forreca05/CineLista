@@ -2,7 +2,7 @@ const state = {
   type: "movie", // "movie", "tv" ou "anime" (séries/filmes japoneses de animação, servidos via /tv ou /movie)
   query: "",
   view: "discover", // discover | watchlist | stats
-  listTab: "towatch", // towatch | watched
+  listTab: "towatch", // towatch | watching | watched
   genres: { movie: {}, tv: {} },
   authMode: "login", // login | register
   genreFilter: "",
@@ -987,6 +987,10 @@ function renderGrid(container, items, type, options = {}) {
         ? `<div class="card-user-rating">${"★".repeat(raw.rating)}${"☆".repeat(5 - raw.rating)}</div>`
         : "";
     const noteHtml = watched && raw.note ? `<div class="card-note">"${raw.note}"</div>` : "";
+    const progressHtml =
+      item.type === "tv" && raw.episodes && raw.totalEpisodes && !isEntryFullyWatched(raw)
+        ? `<div class="card-progress">A ver — ${raw.episodes.length}/${raw.totalEpisodes} episódios</div>`
+        : "";
 
     card.innerHTML = `
       <div class="card-poster-wrap">
@@ -1005,6 +1009,7 @@ function renderGrid(container, items, type, options = {}) {
         </div>
         ${userRatingHtml}
         ${noteHtml}
+        ${progressHtml}
       </div>
     `;
 
@@ -1353,6 +1358,16 @@ document.querySelectorAll("#view-watchlist .sub-tabs .tab-btn").forEach((btn) =>
   });
 });
 
+// Remove uma entrada de "watched" por inteiro, incluindo progresso por episódio —
+// diferente de toggleWatched(), que quando incompleta a marca antes como concluída.
+function removeWatchedEntry(item) {
+  if (!isLoggedIn()) return;
+  updateUserData((user) => {
+    const idx = user.watched.findIndex((i) => i.id === item.id && i.type === item.type);
+    if (idx >= 0) user.watched.splice(idx, 1);
+  });
+}
+
 function renderWatchlistView() {
   if (!isLoggedIn()) {
     watchlistLoginRequired.classList.remove("hidden");
@@ -1363,14 +1378,19 @@ function renderWatchlistView() {
   watchlistContent.classList.remove("hidden");
 
   const data = getCurrentUserData();
-  const items = state.listTab === "towatch" ? data.watchlist : data.watched;
+  const items =
+    state.listTab === "towatch"
+      ? data.watchlist
+      : state.listTab === "watching"
+      ? data.watched.filter((i) => !isEntryFullyWatched(i))
+      : data.watched.filter(isEntryFullyWatched);
   const sorted = [...items].sort((a, b) => (b.addedAt || b.watchedAt || 0) - (a.addedAt || a.watchedAt || 0));
 
   renderGrid(watchlistGrid, sorted, null, {
     removable: true,
     onRemove: (item) => {
       if (state.listTab === "towatch") toggleWatchlist(item);
-      else toggleWatched(item);
+      else removeWatchedEntry(item);
     },
   });
 }
@@ -1495,7 +1515,7 @@ function renderStatsView() {
 
   renderBadges(data);
 
-  document.getElementById("stat-watched").textContent = watched.length;
+  document.getElementById("stat-watched").textContent = watched.filter(isEntryFullyWatched).length;
   document.getElementById("stat-towatch").textContent = watchlistCount;
 
   const rated = watched.filter((i) => i.rating > 0);
