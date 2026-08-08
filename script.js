@@ -54,6 +54,9 @@ const profileUsername = document.getElementById("profile-username");
 const profilePassword = document.getElementById("profile-password");
 const profileError = document.getElementById("profile-error");
 const deleteAccountBtn = document.getElementById("delete-account-btn");
+const profileAvatarPreview = document.getElementById("profile-avatar-preview");
+const profileAvatarInput = document.getElementById("profile-avatar-input");
+const profileAvatarRemove = document.getElementById("profile-avatar-remove");
 
 const searchSuggestions = document.getElementById("search-suggestions");
 const randomPickBtn = document.getElementById("random-pick-btn");
@@ -517,7 +520,7 @@ function updateUserData(mutatorFn) {
 function registerUser(username, password) {
   const users = getUsers();
   if (users[username]) return { ok: false, error: "Esse nome de utilizador já existe." };
-  users[username] = { password, watchlist: [], watched: [] };
+  users[username] = { password, watchlist: [], watched: [], avatar: null };
   saveUsers(users);
   setCurrentUsername(username);
   return { ok: true };
@@ -539,7 +542,8 @@ function logoutUser() {
   showView("discover");
 }
 
-function updateProfile(oldUsername, newUsername, newPassword) {
+// avatarChange: undefined = não mexer, null = remover foto, string (dataURL) = nova foto
+function updateProfile(oldUsername, newUsername, newPassword, avatarChange) {
   const users = getUsers();
   if (newUsername !== oldUsername) {
     if (!newUsername) return { ok: false, error: "O nome de utilizador não pode ficar vazio." };
@@ -548,9 +552,44 @@ function updateProfile(oldUsername, newUsername, newPassword) {
     delete users[oldUsername];
   }
   if (newPassword) users[newUsername].password = newPassword;
+  if (avatarChange !== undefined) users[newUsername].avatar = avatarChange;
   saveUsers(users);
   if (newUsername !== oldUsername) setCurrentUsername(newUsername);
   return { ok: true };
+}
+
+// Redimensiona e recorta a imagem para um quadrado pequeno antes de guardar em localStorage
+function resizeImageFile(file, size = 160) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        canvas.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => reject(new Error("Imagem inválida."));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error("Não foi possível ler o ficheiro."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderAvatarEl(el, avatarUrl, username) {
+  if (avatarUrl) {
+    el.style.backgroundImage = `url("${avatarUrl}")`;
+    el.textContent = "";
+  } else {
+    el.style.backgroundImage = "";
+    el.textContent = (username || "?").charAt(0);
+  }
 }
 
 function deleteAccount(username) {
@@ -567,7 +606,7 @@ function refreshAuthUI() {
     userMenu.classList.remove("hidden");
     calendarIconBtn.classList.remove("hidden");
     const username = getCurrentUsername();
-    userAvatar.textContent = username.charAt(0);
+    renderAvatarEl(userAvatar, getCurrentUserData()?.avatar, username);
     userNameLabel.textContent = username;
   } else {
     authBtn.classList.remove("hidden");
@@ -651,12 +690,39 @@ document.addEventListener("click", (e) => {
 
 logoutBtn.addEventListener("click", logoutUser);
 
+let pendingAvatar; // undefined = sem alterações, null = remover foto, string (dataURL) = nova foto
+
 editProfileBtn.addEventListener("click", () => {
   userDropdown.classList.add("hidden");
   profileUsername.value = getCurrentUsername();
   profilePassword.value = "";
   profileError.classList.add("hidden");
+  pendingAvatar = undefined;
+  const currentAvatar = getCurrentUserData()?.avatar;
+  renderAvatarEl(profileAvatarPreview, currentAvatar, getCurrentUsername());
+  profileAvatarRemove.classList.toggle("hidden", !currentAvatar);
   profileOverlay.classList.remove("hidden");
+});
+
+profileAvatarInput.addEventListener("change", async () => {
+  const file = profileAvatarInput.files[0];
+  if (!file) return;
+  try {
+    pendingAvatar = await resizeImageFile(file);
+    renderAvatarEl(profileAvatarPreview, pendingAvatar, profileUsername.value);
+    profileAvatarRemove.classList.remove("hidden");
+  } catch (err) {
+    alert("Não foi possível carregar essa imagem.");
+    console.error(err);
+  } finally {
+    profileAvatarInput.value = "";
+  }
+});
+
+profileAvatarRemove.addEventListener("click", () => {
+  pendingAvatar = null;
+  renderAvatarEl(profileAvatarPreview, null, profileUsername.value);
+  profileAvatarRemove.classList.add("hidden");
 });
 
 function closeProfileModal() {
@@ -674,7 +740,7 @@ profileForm.addEventListener("submit", (e) => {
   const newUsername = profileUsername.value.trim();
   const newPassword = profilePassword.value;
 
-  const result = updateProfile(oldUsername, newUsername, newPassword);
+  const result = updateProfile(oldUsername, newUsername, newPassword, pendingAvatar);
   if (!result.ok) {
     profileError.textContent = result.error;
     profileError.classList.remove("hidden");
@@ -762,10 +828,21 @@ function isInWatchlist(id, type) {
   return data.watchlist.some((i) => i.id === id && i.type === type);
 }
 
+// Uma série só conta como "vista" quando todos os episódios conhecidos estão marcados
+// (ou quando foi explicitamente marcada como vista de uma vez, via manuallyCompleted).
+// Sem isto, marcar um único episódio já fazia o cartão/série aparecer como visto por inteiro.
+function isEntryFullyWatched(entry) {
+  if (!entry) return false;
+  if (entry.type === "tv" && entry.episodes && entry.totalEpisodes && !entry.manuallyCompleted) {
+    return entry.episodes.length >= entry.totalEpisodes;
+  }
+  return true;
+}
+
 function isWatched(id, type) {
   const data = getCurrentUserData();
   if (!data) return false;
-  return data.watched.some((i) => i.id === id && i.type === type);
+  return isEntryFullyWatched(data.watched.find((i) => i.id === id && i.type === type));
 }
 
 function toggleWatchlist(item) {
@@ -781,12 +858,33 @@ function toggleWatched(item, rating) {
   if (!isLoggedIn()) return openAuthModal("login");
   updateUserData((user) => {
     const idx = user.watched.findIndex((i) => i.id === item.id && i.type === item.type);
-    if (idx >= 0 && rating === undefined) {
-      user.watched.splice(idx, 1);
+
+    if (rating === undefined) {
+      // Toggle binário (ícone/botão "visto"): completa se estiver incompleto, remove se já estiver completo.
+      if (idx >= 0 && isEntryFullyWatched(user.watched[idx])) {
+        user.watched.splice(idx, 1);
+      } else if (idx >= 0) {
+        user.watched[idx].manuallyCompleted = true;
+      } else {
+        const entry = { ...item, rating: 0, note: "", watchedAt: Date.now() };
+        if (item.type === "tv") {
+          entry.episodes = [];
+          entry.totalEpisodes = item.total_episodes || null;
+          entry.manuallyCompleted = true;
+        }
+        user.watched.push(entry);
+        const wIdx = user.watchlist.findIndex((i) => i.id === item.id && i.type === item.type);
+        if (wIdx >= 0) user.watchlist.splice(wIdx, 1);
+      }
     } else if (idx >= 0) {
       user.watched[idx].rating = rating;
     } else {
-      user.watched.push({ ...item, rating: rating || 0, note: "", watchedAt: Date.now() });
+      const entry = { ...item, rating, note: "", watchedAt: Date.now() };
+      if (item.type === "tv") {
+        entry.episodes = [];
+        entry.totalEpisodes = item.total_episodes || null;
+      }
+      user.watched.push(entry);
       const wIdx = user.watchlist.findIndex((i) => i.id === item.id && i.type === item.type);
       if (wIdx >= 0) user.watchlist.splice(wIdx, 1);
     }
@@ -824,6 +922,7 @@ function ensureWatchedEntry(user, item) {
     if (wIdx >= 0) user.watchlist.splice(wIdx, 1);
   }
   if (!entry.episodes) entry.episodes = [];
+  if (item.total_episodes) entry.totalEpisodes = item.total_episodes;
   return entry;
 }
 
@@ -832,6 +931,7 @@ function toggleEpisodeWatched(item, season, episode) {
   const key = episodeKey(season, episode);
   updateUserData((user) => {
     const entry = ensureWatchedEntry(user, item);
+    delete entry.manuallyCompleted; // volta a derivar o estado "visto" da lista real de episódios
     const idx = entry.episodes.indexOf(key);
     if (idx >= 0) entry.episodes.splice(idx, 1);
     else entry.episodes.push(key);
@@ -842,6 +942,7 @@ function setSeasonWatched(item, season, episodeNumbers, watched) {
   if (!isLoggedIn()) return openAuthModal("login");
   updateUserData((user) => {
     const entry = ensureWatchedEntry(user, item);
+    delete entry.manuallyCompleted;
     episodeNumbers.forEach((ep) => {
       const key = episodeKey(season, ep);
       const idx = entry.episodes.indexOf(key);
@@ -1495,19 +1596,21 @@ async function openModal(id, type) {
       vote_average: data.vote_average,
       genre_ids: (data.genres || []).map((g) => g.id),
       runtime_minutes: type === "movie" ? data.runtime : null,
+      total_episodes: type === "tv" ? data.number_of_episodes || null : null,
     };
 
     const loggedIn = isLoggedIn();
     const inWatchlist = isInWatchlist(id, type);
     const watchedEntry = loggedIn ? getCurrentUserData().watched.find((i) => i.id === id && i.type === type) : null;
+    const fullyWatched = isEntryFullyWatched(watchedEntry);
 
     const actionsHtml = loggedIn
       ? `
         <button id="modal-watchlist-btn" class="modal-action-btn ${inWatchlist ? "active" : ""}">
           ${inWatchlist ? "✓ Na watchlist" : "+ Watchlist"}
         </button>
-        <button id="modal-watched-btn" class="modal-action-btn ${watchedEntry ? "active" : ""}">
-          ${watchedEntry ? "✓ Visto" : "👁 Marcar como visto"}
+        <button id="modal-watched-btn" class="modal-action-btn ${fullyWatched ? "active" : ""}">
+          ${fullyWatched ? "✓ Visto" : "👁 Marcar como visto"}
         </button>
         <div class="rating-stars" id="modal-rating-stars">
           ${renderStarsHtml(watchedEntry ? watchedEntry.rating : 0)}
@@ -1743,8 +1846,7 @@ async function openModal(id, type) {
       });
 
       document.getElementById("modal-watched-btn").addEventListener("click", () => {
-        const entry = getCurrentUserData().watched.find((i) => i.id === id && i.type === type);
-        toggleWatched(item, entry ? undefined : 0);
+        toggleWatched(item);
         openModal(id, type);
       });
 

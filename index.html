@@ -280,6 +280,14 @@
       <div class="auth-body">
         <h2>Editar perfil</h2>
         <form id="profile-form">
+          <div class="profile-avatar-picker">
+            <button type="button" id="profile-avatar-preview" class="avatar avatar-lg"></button>
+            <div class="profile-avatar-actions">
+              <label for="profile-avatar-input" class="btn-outline profile-avatar-btn">Escolher foto</label>
+              <input type="file" id="profile-avatar-input" accept="image/*" class="hidden">
+              <button type="button" id="profile-avatar-remove" class="link-btn hidden">Remover foto</button>
+            </div>
+          </div>
           <label>Nome de utilizador
             <input type="text" id="profile-username" required>
           </label>
