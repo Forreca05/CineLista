@@ -4,8 +4,8 @@
   "description": "Descobre filmes e séries, gere a tua watchlist e vê as tuas estatísticas.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#14181c",
-  "theme_color": "#14181c",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

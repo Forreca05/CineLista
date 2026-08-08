@@ -110,7 +110,7 @@ function renderClassicsView() {
     card.innerHTML = `
       <div class="card-poster-wrap">
         <img src="https://archive.org/services/img/${film.id}" alt="${film.title}" loading="lazy"
-             onerror="this.src='https://placehold.co/500x750/1c2228/678?text=${encodeURIComponent(film.title)}'">
+             onerror="this.src='https://placehold.co/500x750/171C27/5A6274?text=${encodeURIComponent(film.title)}'">
       </div>
       <div class="card-info">
         <div class="card-title">${film.title}</div>
@@ -449,7 +449,7 @@ async function tmdbFetch(path, params = {}) {
 }
 
 function posterUrl(path) {
-  return path ? `${TMDB_IMAGE_URL}${path}` : "https://placehold.co/500x750/1c2228/678?text=Sem+Imagem";
+  return path ? `${TMDB_IMAGE_URL}${path}` : "https://placehold.co/500x750/171C27/5A6274?text=Sem+Imagem";
 }
 
 async function loadGenres() {
@@ -1553,7 +1553,7 @@ async function openModal(id, type) {
                    .map(
                      (c) => `
                    <div class="cast-member" data-person-id="${c.id}">
-                     <img class="cast-photo" src="${c.profile_path ? TMDB_IMAGE_URL + c.profile_path : "https://placehold.co/90x90/1c2228/678?text=?"}" alt="${c.name}">
+                     <img class="cast-photo" src="${c.profile_path ? TMDB_IMAGE_URL + c.profile_path : "https://placehold.co/90x90/171C27/5A6274?text=?"}" alt="${c.name}">
                      <div class="cast-name">${c.name}</div>
                      <div class="cast-character">${c.character || ""}</div>
                    </div>`
@@ -1632,7 +1632,11 @@ async function openModal(id, type) {
               const watchedNow = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
               const markAll = watchedNow < total;
               setSeasonWatched(item, seasonNum, episodeNumbers, markAll);
-              openModal(id, type);
+              episodesContainer.querySelectorAll(".episode-checkbox").forEach((cb) => {
+                cb.checked = markAll;
+              });
+              const watched = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
+              block.querySelector(".season-progress").textContent = `${watched}/${total} vistos ▾`;
             });
           }
         } catch (err) {
@@ -1736,7 +1740,7 @@ async function openPersonModal(personId) {
 
     modalContent.innerHTML = `
       <div class="modal-body" style="padding-top:2.2rem;">
-        <img class="person-photo" src="${person.profile_path ? TMDB_IMAGE_URL + person.profile_path : "https://placehold.co/160x240/1c2228/678?text=?"}" alt="${person.name}">
+        <img class="person-photo" src="${person.profile_path ? TMDB_IMAGE_URL + person.profile_path : "https://placehold.co/160x240/171C27/5A6274?text=?"}" alt="${person.name}">
         <h2>${person.name}</h2>
         ${person.birthday ? `<p class="modal-tagline">Nascimento: ${person.birthday}${person.place_of_birth ? ` · ${person.place_of_birth}` : ""}</p>` : ""}
         <p class="person-bio">${person.biography || "Sem biografia disponível."}</p>

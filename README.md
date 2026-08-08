@@ -11,8 +11,9 @@ A key da TMDb **nunca chega ao browser**. O frontend chama `/api/tmdb?path=...` 
 ## Funcionalidades
 
 - **Descobrir** — filme/série em destaque, filas de populares/mais bem avaliados/tendências, filtro por género e ordenação, pesquisa com sugestões em tempo real, roleta "Não sabes o que ver?"
-- **Contas** — registo e login guardados localmente no navegador (sem servidor)
+- **Contas** — registo e login guardados localmente no navegador (sem servidor), com edição de perfil (renomear, mudar password, eliminar conta)
 - **A Minha Lista** — watchlist (por ver) e histórico de vistos, com avaliação em estrelas e notas pessoais
+- **Séries** — acompanhamento de visionamento por episódio e por temporada, com calendário de próximos episódios a estrear das séries na watchlist (acessível pelo ícone no cabeçalho)
 - **Estatísticas** — total visto, tempo visto, avaliação média, géneros favoritos, distribuição de avaliações, atividade por ano, conquistas/badges de gamificação
 - **Ficha de filme/série** — sinopse, elenco (com página do ator), trailer, onde assistir (streaming/aluguer/compra em Portugal), recomendações semelhantes
 - **Clássicos Grátis** — filmes de domínio público reproduzíveis diretamente no site, 100% legal
