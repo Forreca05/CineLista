@@ -3,6 +3,7 @@ const state = {
   query: "",
   view: "discover", // discover | watchlist | stats
   listTab: "towatch", // towatch | watching | watched
+  watchlistCategory: "all", // all | movie | tv | anime
   extrasTab: "lists", // lists | classics | quiz
   genres: { movie: {}, tv: {} },
   authMode: "login", // login | register
@@ -985,7 +986,19 @@ function itemFromApiResult(result, type) {
     release_date: result.release_date || result.first_air_date || "",
     vote_average: result.vote_average,
     genre_ids: result.genre_ids || [],
+    original_language: result.original_language || "",
   };
+}
+
+const ANIMATION_GENRE_ID = 16;
+
+function isAnime(item) {
+  return (item.genre_ids || []).includes(ANIMATION_GENRE_ID) && item.original_language === "ja";
+}
+
+function itemCategory(item) {
+  if (isAnime(item)) return "anime";
+  return item.type === "movie" ? "movie" : "tv";
 }
 
 // ---------- Renderização de cartões ----------
@@ -1662,6 +1675,7 @@ async function openModal(id, type) {
       release_date: date,
       vote_average: data.vote_average,
       genre_ids: (data.genres || []).map((g) => g.id),
+      original_language: data.original_language || "",
       runtime_minutes: type === "movie" ? data.runtime : null,
       total_episodes: type === "tv" ? data.number_of_episodes || null : null,
       episode_runtime: type === "tv" ? (data.episode_run_time && data.episode_run_time[0]) || null : null,
@@ -1765,12 +1779,20 @@ async function openModal(id, type) {
                  ${seasons
                    .map((s) => {
                      const watchedCount = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${s.season_number}E`)).length;
+                     const fullyWatched = s.episode_count > 0 && watchedCount >= s.episode_count;
                      return `
                      <div class="season-block" data-season="${s.season_number}" data-episode-count="${s.episode_count}">
-                       <button class="season-header" type="button">
-                         <span>${s.name}</span>
-                         <span class="season-progress">${watchedCount}/${s.episode_count} vistos ▾</span>
-                       </button>
+                       <div class="season-header">
+                         <button class="season-toggle" type="button">
+                           <span>${s.season_number}.ª Temporada</span>
+                           <span class="season-progress">${watchedCount}/${s.episode_count} vistos</span>
+                         </button>
+                         ${
+                           loggedIn
+                             ? `<button class="season-check-btn ${fullyWatched ? "active" : ""}" type="button" title="Marcar/desmarcar temporada inteira como vista">✓</button>`
+                             : ""
+                         }
+                       </div>
                        <div class="season-episodes hidden"></div>
                      </div>
                    `;
@@ -1819,10 +1841,35 @@ async function openModal(id, type) {
 
     document.querySelectorAll(".season-block").forEach((block) => {
       const seasonNum = Number(block.dataset.season);
+      const total = Number(block.dataset.episodeCount);
       const episodesContainer = block.querySelector(".season-episodes");
-      const header = block.querySelector(".season-header");
+      const toggle = block.querySelector(".season-toggle");
+      const checkBtn = block.querySelector(".season-check-btn");
 
-      header.addEventListener("click", async () => {
+      function updateSeasonProgressUI() {
+        const watched = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
+        block.querySelector(".season-progress").textContent = `${watched}/${total} vistos`;
+        if (checkBtn) checkBtn.classList.toggle("active", total > 0 && watched >= total);
+        if (episodesContainer.dataset.loaded) {
+          episodesContainer.querySelectorAll(".episode-checkbox").forEach((cb) => {
+            cb.checked = isEpisodeWatched(id, type, seasonNum, Number(cb.dataset.episode));
+          });
+        }
+      }
+
+      if (checkBtn) {
+        checkBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const watchedNow = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
+          const markAll = watchedNow < total;
+          const episodeNumbers = Array.from({ length: total }, (_, i) => i + 1);
+          modalDirty = true;
+          setSeasonWatched(item, seasonNum, episodeNumbers, markAll);
+          updateSeasonProgressUI();
+        });
+      }
+
+      toggle.addEventListener("click", async () => {
         const wasHidden = episodesContainer.classList.contains("hidden");
         document.querySelectorAll(".season-episodes").forEach((el) => el.classList.add("hidden"));
         if (!wasHidden) return;
@@ -1835,11 +1882,9 @@ async function openModal(id, type) {
           const seasonData = await tmdbFetch(`/tv/${id}/season/${seasonNum}`);
           const episodes = seasonData.episodes || [];
           episodesContainer.dataset.loaded = "true";
-          episodesContainer.innerHTML = `
-            ${loggedIn ? `<button class="mark-season-btn" type="button" data-season="${seasonNum}">Marcar toda a temporada como vista</button>` : ""}
-            ${episodes
-              .map(
-                (ep) => `
+          episodesContainer.innerHTML = episodes
+            .map(
+              (ep) => `
               <label class="episode-row">
                 <input type="checkbox" class="episode-checkbox" data-season="${seasonNum}" data-episode="${ep.episode_number}" ${isEpisodeWatched(id, type, seasonNum, ep.episode_number) ? "checked" : ""} ${loggedIn ? "" : "disabled"}>
                 <span class="episode-number">E${ep.episode_number}</span>
@@ -1847,33 +1892,16 @@ async function openModal(id, type) {
                 <span class="episode-date">${ep.air_date ? new Date(ep.air_date).toLocaleDateString("pt-PT") : ""}</span>
               </label>
             `
-              )
-              .join("")}
-          `;
+            )
+            .join("");
 
           if (loggedIn) {
             episodesContainer.querySelectorAll(".episode-checkbox").forEach((cb) => {
               cb.addEventListener("change", () => {
                 modalDirty = true;
                 toggleEpisodeWatched(item, Number(cb.dataset.season), Number(cb.dataset.episode));
-                const total = Number(block.dataset.episodeCount);
-                const watched = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
-                block.querySelector(".season-progress").textContent = `${watched}/${total} vistos ▾`;
+                updateSeasonProgressUI();
               });
-            });
-
-            episodesContainer.querySelector(".mark-season-btn")?.addEventListener("click", () => {
-              const episodeNumbers = episodes.map((ep) => ep.episode_number);
-              const total = Number(block.dataset.episodeCount);
-              const watchedNow = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
-              const markAll = watchedNow < total;
-              modalDirty = true;
-              setSeasonWatched(item, seasonNum, episodeNumbers, markAll);
-              episodesContainer.querySelectorAll(".episode-checkbox").forEach((cb) => {
-                cb.checked = markAll;
-              });
-              const watched = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
-              block.querySelector(".season-progress").textContent = `${watched}/${total} vistos ▾`;
             });
           }
         } catch (err) {
