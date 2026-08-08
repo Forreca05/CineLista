@@ -22,8 +22,9 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="canonical" href="index.html">
-<!-- Google AdSense — Auto ads: a Google escolhe os locais automaticamente na página -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1541358906058299" crossorigin="anonymous"></script>
+<!-- Google AdSense (Auto ads): o <script> é injetado dinamicamente por loadAdSenseScript() em
+     script.js, em vez de estar fixo aqui — assim consegue saltar-se para a conta do dono do
+     site (ADSENSE_OWNER_USERNAME), que nunca chega a carregar anúncios. -->
 </head>
 <body>
   <header>

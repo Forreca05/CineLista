@@ -549,18 +549,39 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
 }
 
 // ---------- Anúncios (Google AdSense) ----------
-// Auto ads (script no <head> do index.html) já trata da colocação automática sozinho — não
-// precisa de nada daqui. Isto só é usado se, mais tarde, quiseres controlar manualmente onde
-// os anúncios aparecem: cria unidades de anúncio em AdSense > Anúncios > Por unidade de anúncio,
-// cola aqui os IDs de slot, e os placeholders "Espaço de anúncio" passam a anúncios reais.
+// Auto ads trata da colocação automática sozinha, mas por isso o próprio <script> do AdSense
+// tem de ser carregado dinamicamente aqui (em vez de estático no <head>) — só assim conseguimos
+// decidir, antes de o carregar, se a conta com sessão iniciada é a do dono do site e saltá-lo.
 const ADSENSE_CLIENT = "ca-pub-1541358906058299";
+// Esta conta nunca vê nem carrega anúncios — evita cliques/impressões acidentais nos teus
+// próprios anúncios enquanto testas o site (o que a Google pode ler como tráfego inválido).
+const ADSENSE_OWNER_USERNAME = "Forreca05";
+// Só é usado se, mais tarde, quiseres controlar manualmente onde os anúncios aparecem: cria
+// unidades de anúncio em AdSense > Anúncios > Por unidade de anúncio, cola aqui os IDs de slot,
+// e os placeholders "Espaço de anúncio" passam a anúncios reais.
 const ADSENSE_SLOTS = {
   discoverRow: "",
   modalDetail: "",
 };
 
+function isAdsOwnerAccount() {
+  return getCurrentUsername() === ADSENSE_OWNER_USERNAME;
+}
+
 function adsEnabled() {
-  return !!ADSENSE_CLIENT && localStorage.getItem(COOKIE_CONSENT_KEY) === "accepted";
+  return !!ADSENSE_CLIENT && localStorage.getItem(COOKIE_CONSENT_KEY) === "accepted" && !isAdsOwnerAccount();
+}
+
+// Injeta o script do AdSense (Auto ads incluído) — chamado uma única vez no arranque, exceto
+// se tiveres sessão iniciada com a conta do dono do site.
+function loadAdSenseScript() {
+  if (!ADSENSE_CLIENT || isAdsOwnerAccount() || document.querySelector("script[data-adsense]")) return;
+  const script = document.createElement("script");
+  script.async = true;
+  script.crossOrigin = "anonymous";
+  script.dataset.adsense = "true";
+  script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
+  document.head.appendChild(script);
 }
 
 // Substitui um placeholder ".ad-slot" por uma unidade de anúncio real e pede ao AdSense para a
@@ -763,6 +784,9 @@ function refreshAuthUI() {
     calendarIconBtn.classList.add("hidden");
     notifyIconBtn.classList.add("hidden");
   }
+  // Só carrega o AdSense se a conta ativa (ou nenhuma) não for a do dono do site — chamado aqui
+  // porque refreshAuthUI() corre sempre que o estado de sessão muda (login, logout, arranque).
+  loadAdSenseScript();
 }
 
 calendarIconBtn.addEventListener("click", () => showView("calendar"));
