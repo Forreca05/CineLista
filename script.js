@@ -619,6 +619,7 @@ function refreshAuthUI() {
 calendarIconBtn.addEventListener("click", () => showView("calendar"));
 
 logo.addEventListener("click", () => {
+  showView("discover");
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
@@ -1588,6 +1589,8 @@ function renderStarsHtml(currentRating) {
   return html;
 }
 
+let modalDirty = false; // true quando watchlist/vistos/episódios mudaram enquanto o modal estava aberto
+
 async function openModal(id, type) {
   modalOverlay.classList.remove("hidden");
   modalContent.innerHTML = `<div class="loading">A carregar...</div>`;
@@ -1807,6 +1810,7 @@ async function openModal(id, type) {
           if (loggedIn) {
             episodesContainer.querySelectorAll(".episode-checkbox").forEach((cb) => {
               cb.addEventListener("change", () => {
+                modalDirty = true;
                 toggleEpisodeWatched(item, Number(cb.dataset.season), Number(cb.dataset.episode));
                 const total = Number(block.dataset.episodeCount);
                 const watched = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
@@ -1819,6 +1823,7 @@ async function openModal(id, type) {
               const total = Number(block.dataset.episodeCount);
               const watchedNow = getWatchedEpisodes(id, type).filter((k) => k.startsWith(`S${seasonNum}E`)).length;
               const markAll = watchedNow < total;
+              modalDirty = true;
               setSeasonWatched(item, seasonNum, episodeNumbers, markAll);
               episodesContainer.querySelectorAll(".episode-checkbox").forEach((cb) => {
                 cb.checked = markAll;
@@ -1875,17 +1880,20 @@ async function openModal(id, type) {
 
     if (loggedIn) {
       document.getElementById("modal-watchlist-btn").addEventListener("click", () => {
+        modalDirty = true;
         toggleWatchlist(item);
         openModal(id, type);
       });
 
       document.getElementById("modal-watched-btn").addEventListener("click", () => {
+        modalDirty = true;
         toggleWatched(item);
         openModal(id, type);
       });
 
       document.querySelectorAll("#modal-rating-stars .star").forEach((star) => {
         star.addEventListener("click", () => {
+          modalDirty = true;
           toggleWatched(item, Number(star.dataset.star));
           openModal(id, type);
         });
@@ -1952,6 +1960,16 @@ async function openPersonModal(personId) {
 function closeModal() {
   modalOverlay.classList.add("hidden");
   modalContent.innerHTML = "";
+  // Marcar episódios dentro do modal (ex: sair da watchlist ao ver o 1º episódio, passar para
+  // "A ver") só mexia nos dados — sem isto, a vista por trás (A Minha Lista, grelha) ficava
+  // com o estado antigo até mudares de aba ou recarregares a página.
+  if (modalDirty) {
+    modalDirty = false;
+    // Só as vistas cujo conteúdo É a watchlist/vistos precisam de recarregar já — nas
+    // restantes (Descobrir, Coleções...) isso obrigaria a repetir pedidos à TMDb só para
+    // atualizar ícones, com flicker à mistura, e não é preciso para o problema em causa.
+    if (state.view === "watchlist" || state.view === "calendar") refreshCurrentView();
+  }
 }
 
 modalClose.addEventListener("click", closeModal);
