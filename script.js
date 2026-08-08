@@ -1,5 +1,5 @@
 const state = {
-  type: "movie", // "movie" ou "tv"
+  type: "movie", // "movie", "tv" ou "anime" (séries/filmes japoneses de animação, servidos via /tv ou /movie)
   query: "",
   view: "discover", // discover | watchlist | stats
   listTab: "towatch", // towatch | watched
@@ -245,69 +245,11 @@ const CURATED_LISTS = [
   },
 ];
 
-const ANIME_LISTS = [
-  {
-    title: "Séries Populares",
-    desc: "Os animes mais vistos do momento.",
-    endpoint: "/discover/tv",
-    params: { with_genres: "16", with_original_language: "ja", sort_by: "popularity.desc", include_adult: false, "vote_count.gte": 50 },
-    type: "tv",
-  },
-  {
-    title: "Melhor Avaliados",
-    desc: "Os animes com a nota mais alta da comunidade.",
-    endpoint: "/discover/tv",
-    params: { with_genres: "16", with_original_language: "ja", sort_by: "vote_average.desc", include_adult: false, "vote_count.gte": 200 },
-    type: "tv",
-  },
-  {
-    title: "Estreias Recentes",
-    desc: "As séries de anime mais recentes.",
-    endpoint: "/discover/tv",
-    params: {
-      with_genres: "16",
-      with_original_language: "ja",
-      sort_by: "first_air_date.desc",
-      "first_air_date.lte": new Date().toISOString().slice(0, 10),
-      include_adult: false,
-      "vote_count.gte": 20,
-    },
-    type: "tv",
-  },
-  {
-    title: "Filmes de Animação Japonesa",
-    desc: "De Ghibli a Makoto Shinkai, o melhor do cinema de animação do Japão.",
-    endpoint: "/discover/movie",
-    params: { with_genres: "16", with_original_language: "ja", sort_by: "popularity.desc", include_adult: false, "vote_count.gte": 50 },
-    type: "movie",
-  },
-];
-
-async function renderAnimeLists() {
-  const container = document.getElementById("anime-lists-container");
-  container.innerHTML = "";
-
-  for (const list of ANIME_LISTS) {
-    const section = document.createElement("div");
-    section.className = "curated-list-section";
-    section.innerHTML = `
-      <div class="curated-list-header">
-        <div class="curated-list-title">${list.title}</div>
-        <div class="curated-list-desc">${list.desc}</div>
-      </div>
-      <div class="row-scroll">${skeletonCards(6)}</div>
-    `;
-    container.appendChild(section);
-
-    try {
-      const data = await tmdbFetch(list.endpoint, list.params);
-      const results = data.results || [];
-      renderGrid(section.querySelector(".row-scroll"), results.slice(0, 12), list.type);
-    } catch (err) {
-      section.remove();
-      console.error(err);
-    }
-  }
+// Parâmetros que restringem o /discover a animação japonesa, usados pela aba "Animes"
+// dentro do Descobrir (mistura séries e filmes através da mesma vista de tipo).
+const ANIME_PARAMS = { with_genres: "16", with_original_language: "ja", include_adult: false };
+function isAnimeResult(r) {
+  return r.original_language === "ja" && (r.genre_ids || []).includes(16);
 }
 
 async function renderCuratedLists() {
@@ -805,7 +747,6 @@ function refreshCurrentView() {
   else if (state.view === "stats") renderStatsView();
   else if (state.view === "classics") renderClassicsView();
   else if (state.view === "lists") renderCuratedLists();
-  else if (state.view === "animes") renderAnimeLists();
   else if (state.view === "quiz") initQuizIfNeeded();
   else if (state.view === "calendar") renderCalendarView();
 }
@@ -999,8 +940,14 @@ function skeletonCards(n) {
     .join("");
 }
 
+// "anime" não é um tipo de media da TMDb — mapeia sempre para /tv (onde vive a maioria dos animes);
+// os filmes de animação japonesa entram à parte pela fila "Filmes de animação japonesa".
+function apiType() {
+  return state.type === "anime" ? "tv" : state.type;
+}
+
 function populateGenreFilter() {
-  const genres = state.genres[state.type] || {};
+  const genres = state.genres[apiType()] || {};
   const current = genreFilterSelect.value;
   genreFilterSelect.innerHTML = `<option value="">Todos os géneros</option>`;
   Object.entries(genres)
@@ -1015,24 +962,25 @@ function isFiltering() {
   return !!state.query || !!state.genreFilter || state.sortFilter !== "popularity.desc";
 }
 
-async function renderHero() {
+async function renderHero(endpoint, params = {}) {
   try {
-    const data = await tmdbFetch(`/trending/${state.type}/day`);
+    const type = apiType();
+    const data = await tmdbFetch(endpoint, params);
     const item = (data.results || []).find((r) => r.backdrop_path);
     if (!item) {
       hero.classList.add("hidden");
       return;
     }
-    const heroItem = itemFromApiResult(item, state.type);
+    const heroItem = itemFromApiResult(item, type);
     hero.dataset.id = heroItem.id;
     heroBackdrop.src = `${TMDB_BACKDROP_URL}${item.backdrop_path}`;
     heroTitle.textContent = heroItem.title;
     heroOverview.textContent = item.overview || "";
-    heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, state.type) ? "✓ Na watchlist" : "+ Watchlist";
-    heroDetailsBtn.onclick = () => openModal(heroItem.id, state.type);
+    heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, type) ? "✓ Na watchlist" : "+ Watchlist";
+    heroDetailsBtn.onclick = () => openModal(heroItem.id, type);
     heroWatchlistBtn.onclick = () => {
       toggleWatchlist(heroItem);
-      heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, state.type) ? "✓ Na watchlist" : "+ Watchlist";
+      heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, type) ? "✓ Na watchlist" : "+ Watchlist";
     };
     hero.classList.remove("hidden");
   } catch (err) {
@@ -1041,7 +989,7 @@ async function renderHero() {
   }
 }
 
-async function renderRow(title, endpoint, params = {}) {
+async function renderRow(title, endpoint, params = {}, overrideType) {
   const section = document.createElement("div");
   section.className = "row-section";
   section.innerHTML = `<h3 class="row-title">${title}</h3><div class="row-scroll">${skeletonCards(6)}</div>`;
@@ -1050,7 +998,7 @@ async function renderRow(title, endpoint, params = {}) {
   try {
     const data = await tmdbFetch(endpoint, params);
     const scroll = section.querySelector(".row-scroll");
-    renderGrid(scroll, (data.results || []).slice(0, 12), state.type);
+    renderGrid(scroll, (data.results || []).slice(0, 12), overrideType || apiType());
   } catch (err) {
     section.remove();
     console.error(err);
@@ -1062,20 +1010,38 @@ async function loadRows() {
   const rows =
     state.type === "movie"
       ? [
-          renderHero(),
+          renderHero("/trending/movie/day"),
           renderRow("Em Cartaz (cinemas em Portugal)", "/movie/now_playing", { region: "PT" }),
           renderRow("Filmes populares", "/movie/popular"),
           renderRow("Mais bem avaliados", "/movie/top_rated"),
           renderRow("Em tendência esta semana", "/trending/movie/week"),
           renderRow("Em Breve nos Cinemas", "/movie/upcoming", { region: "PT" }),
         ]
-      : [
-          renderHero(),
+      : state.type === "tv"
+      ? [
+          renderHero("/trending/tv/day"),
           renderRow("No Ar Agora", "/tv/on_the_air"),
           renderRow("A Estrear Hoje", "/tv/airing_today"),
           renderRow("Séries populares", "/tv/popular"),
           renderRow("Séries mais bem avaliadas", "/tv/top_rated"),
           renderRow("Em tendência esta semana", "/trending/tv/week"),
+        ]
+      : [
+          renderHero("/discover/tv", { ...ANIME_PARAMS, sort_by: "popularity.desc", "vote_count.gte": 50 }),
+          renderRow("Séries populares", "/discover/tv", { ...ANIME_PARAMS, sort_by: "popularity.desc", "vote_count.gte": 50 }),
+          renderRow("Melhor avaliadas", "/discover/tv", { ...ANIME_PARAMS, sort_by: "vote_average.desc", "vote_count.gte": 200 }),
+          renderRow("Estreias recentes", "/discover/tv", {
+            ...ANIME_PARAMS,
+            sort_by: "first_air_date.desc",
+            "first_air_date.lte": new Date().toISOString().slice(0, 10),
+            "vote_count.gte": 20,
+          }),
+          renderRow(
+            "Filmes de animação japonesa",
+            "/discover/movie",
+            { ...ANIME_PARAMS, sort_by: "popularity.desc", "vote_count.gte": 50 },
+            "movie"
+          ),
         ];
   await Promise.all(rows);
 }
@@ -1087,26 +1053,33 @@ async function loadGrid(append = false) {
     state.page = 1;
   }
 
+  const type = apiType();
   try {
     let data;
     if (state.query) {
       sectionTitle.textContent = `Resultados para "${state.query}"`;
-      data = await tmdbFetch(`/search/${state.type}`, { query: state.query, page: state.page });
+      data = await tmdbFetch(`/search/${type}`, { query: state.query, page: state.page });
+      if (state.type === "anime") data = { ...data, results: (data.results || []).filter(isAnimeResult) };
     } else {
-      sectionTitle.textContent = state.type === "movie" ? "Filmes" : "Séries";
+      sectionTitle.textContent = state.type === "movie" ? "Filmes" : state.type === "tv" ? "Séries" : "Animes";
       const params = { page: state.page, sort_by: state.sortFilter };
-      if (state.genreFilter) params.with_genres = state.genreFilter;
-      data = await tmdbFetch(`/discover/${state.type}`, params);
+      if (state.type === "anime") {
+        Object.assign(params, ANIME_PARAMS);
+        if (state.genreFilter) params.with_genres = `16,${state.genreFilter}`;
+      } else if (state.genreFilter) {
+        params.with_genres = state.genreFilter;
+      }
+      data = await tmdbFetch(`/discover/${type}`, params);
     }
     state.totalPages = data.total_pages || 1;
 
     if (append) {
-      const items = (data.results || []).map((r) => itemFromApiResult(r, state.type));
+      const items = (data.results || []).map((r) => itemFromApiResult(r, type));
       const frag = document.createElement("div");
-      renderGrid(frag, items, state.type);
+      renderGrid(frag, items, type);
       grid.append(...frag.children);
     } else {
-      renderGrid(grid, data.results || [], state.type);
+      renderGrid(grid, data.results || [], type);
     }
 
     loadMoreBtn.classList.toggle("hidden", state.page >= state.totalPages);
@@ -1180,8 +1153,9 @@ searchInput.addEventListener("input", () => {
 
 async function loadSuggestions(query) {
   try {
-    const data = await tmdbFetch(`/search/${state.type}`, { query, page: 1 });
-    const results = (data.results || []).slice(0, 5);
+    const data = await tmdbFetch(`/search/${apiType()}`, { query, page: 1 });
+    let results = (data.results || []).slice(0, 5);
+    if (state.type === "anime") results = (data.results || []).filter(isAnimeResult).slice(0, 5);
     if (!results.length) {
       searchSuggestions.classList.add("hidden");
       return;
@@ -1204,7 +1178,7 @@ async function loadSuggestions(query) {
     searchSuggestions.querySelectorAll(".suggestion-item").forEach((el) => {
       el.addEventListener("click", () => {
         searchSuggestions.classList.add("hidden");
-        openModal(Number(el.dataset.id), state.type);
+        openModal(Number(el.dataset.id), apiType());
       });
     });
     searchSuggestions.classList.remove("hidden");
@@ -1230,14 +1204,20 @@ randomPickBtn.addEventListener("click", async () => {
   randomPickBtn.disabled = true;
   randomPickBtn.textContent = "🎲 A escolher...";
   try {
+    const type = apiType();
     const page = Math.floor(Math.random() * 10) + 1;
     const params = { page };
-    if (state.genreFilter) params.with_genres = state.genreFilter;
-    const data = await tmdbFetch(`/discover/${state.type}`, params);
+    if (state.type === "anime") {
+      Object.assign(params, ANIME_PARAMS);
+      if (state.genreFilter) params.with_genres = `16,${state.genreFilter}`;
+    } else if (state.genreFilter) {
+      params.with_genres = state.genreFilter;
+    }
+    const data = await tmdbFetch(`/discover/${type}`, params);
     const results = data.results || [];
     if (results.length) {
       const pick = results[Math.floor(Math.random() * results.length)];
-      openModal(pick.id, state.type);
+      openModal(pick.id, type);
     }
   } catch (err) {
     console.error(err);
