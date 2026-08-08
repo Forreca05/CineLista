@@ -549,27 +549,17 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
 }
 
 // ---------- Anúncios (Google AdSense) ----------
-// Auto ads trata da colocação automática sozinha, mas por isso o próprio <script> do AdSense
-// tem de ser carregado dinamicamente aqui (em vez de estático no <head>) — só assim conseguimos
-// decidir, antes de o carregar, se a conta com sessão iniciada é a do dono do site e saltá-lo.
+// Auto ads trata da colocação automática sozinha (incluindo o próprio banner de consentimento
+// RGPD, gerido na conta AdSense) — mas por isso o <script> tem de ser carregado dinamicamente
+// aqui, em vez de estático no <head>, para conseguirmos decidir antes se a conta com sessão
+// iniciada é a do dono do site e saltá-lo.
 const ADSENSE_CLIENT = "ca-pub-1541358906058299";
 // Esta conta nunca vê nem carrega anúncios — evita cliques/impressões acidentais nos teus
 // próprios anúncios enquanto testas o site (o que a Google pode ler como tráfego inválido).
 const ADSENSE_OWNER_USERNAME = "Forreca05";
-// Só é usado se, mais tarde, quiseres controlar manualmente onde os anúncios aparecem: cria
-// unidades de anúncio em AdSense > Anúncios > Por unidade de anúncio, cola aqui os IDs de slot,
-// e os placeholders "Espaço de anúncio" passam a anúncios reais.
-const ADSENSE_SLOTS = {
-  discoverRow: "",
-  modalDetail: "",
-};
 
 function isAdsOwnerAccount() {
   return getCurrentUsername() === ADSENSE_OWNER_USERNAME;
-}
-
-function adsEnabled() {
-  return !!ADSENSE_CLIENT && localStorage.getItem(COOKIE_CONSENT_KEY) === "accepted" && !isAdsOwnerAccount();
 }
 
 // Injeta o script do AdSense (Auto ads incluído) — chamado uma única vez no arranque, exceto
@@ -582,20 +572,6 @@ function loadAdSenseScript() {
   script.dataset.adsense = "true";
   script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
   document.head.appendChild(script);
-}
-
-// Substitui um placeholder ".ad-slot" por uma unidade de anúncio real e pede ao AdSense para a
-// preencher — tem de ser chamado de novo sempre que o slot é reinserido no DOM (SPA sem reload).
-function renderAdUnit(container, slotKey) {
-  if (!container) return;
-  const slot = ADSENSE_SLOTS[slotKey];
-  if (!adsEnabled() || !slot) return;
-  container.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
-  try {
-    (window.adsbygoogle = window.adsbygoogle || []).push({});
-  } catch (err) {
-    console.error(err);
-  }
 }
 
 // ---------- TMDb (via proxy /api/tmdb — a key nunca chega ao browser) ----------
@@ -2532,26 +2508,8 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// ---------- Consentimento de cookies ----------
-const COOKIE_CONSENT_KEY = "cinelista_cookie_consent";
-
-function initCookieBanner() {
-  const banner = document.getElementById("cookie-banner");
-  if (localStorage.getItem(COOKIE_CONSENT_KEY)) return;
-  banner.classList.remove("hidden");
-  document.getElementById("cookie-accept").addEventListener("click", () => {
-    localStorage.setItem(COOKIE_CONSENT_KEY, "accepted");
-    banner.classList.add("hidden");
-  });
-  document.getElementById("cookie-decline").addEventListener("click", () => {
-    localStorage.setItem(COOKIE_CONSENT_KEY, "declined");
-    banner.classList.add("hidden");
-  });
-}
-
 // ---------- Arranque ----------
 async function init() {
-  initCookieBanner();
   refreshAuthUI();
   await checkApiConfigured();
   await loadGenres();

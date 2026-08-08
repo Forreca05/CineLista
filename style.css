@@ -1397,40 +1397,6 @@ footer p {
   margin-bottom: 2rem;
 }
 
-.cookie-banner {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: var(--bg-alt);
-  border-top: 1px solid var(--border);
-  padding: 1rem 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  z-index: 200;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
-}
-
-.cookie-banner p {
-  color: var(--text-dim);
-  font-size: 0.85rem;
-  max-width: 700px;
-}
-
-.cookie-actions {
-  display: flex;
-  gap: 0.7rem;
-  flex-shrink: 0;
-}
-
-.cookie-actions .btn-primary,
-.cookie-actions .btn-outline {
-  width: auto;
-}
-
 @media (max-width: 1220px) {
   .main-nav {
     order: 3;
