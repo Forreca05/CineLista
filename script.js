@@ -8,6 +8,7 @@ const state = {
   genres: { movie: {}, tv: {} },
   authMode: "login", // login | register
   genreFilter: "",
+  providerFilter: "",
   sortFilter: "popularity.desc",
   page: 1,
   totalPages: 1,
@@ -73,6 +74,7 @@ const heroOverview = document.getElementById("hero-overview");
 const heroDetailsBtn = document.getElementById("hero-details-btn");
 const heroWatchlistBtn = document.getElementById("hero-watchlist-btn");
 const genreFilterSelect = document.getElementById("genre-filter");
+const providerFilterSelect = document.getElementById("provider-filter");
 const sortFilterSelect = document.getElementById("sort-filter");
 const rowsContainer = document.getElementById("rows-container");
 const loadMoreBtn = document.getElementById("load-more-btn");
@@ -431,6 +433,147 @@ async function loadSharedListFromUrl() {
   document.querySelectorAll(".nav-link, #type-tabs, #search-form").forEach((el) => el.classList.add("hidden"));
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.getElementById("view-shared").classList.add("active");
+}
+
+// ---------- Partilha com imagem (cartão gerado em canvas) ----------
+// Desenha um cartão vertical (poster + título + avaliação + marca CineLista) e usa a Web Share
+// API (com ficheiro de imagem) quando disponível; sem isso, cai para download da imagem.
+function loadImageForCanvas(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function shareItemCard(item, userRating) {
+  const shareBtn = document.getElementById("modal-share-btn");
+  const originalLabel = shareBtn.textContent;
+  shareBtn.textContent = "A gerar imagem...";
+  shareBtn.disabled = true;
+
+  try {
+    const width = 800;
+    const height = 1150;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    // Fundo, para o caso do poster não carregar (CORS/offline)
+    ctx.fillStyle = "#0B0E14";
+    ctx.fillRect(0, 0, width, height);
+
+    try {
+      const poster = await loadImageForCanvas(posterUrl(item.poster_path));
+      ctx.drawImage(poster, 0, 0, width, height - 190);
+    } catch (err) {
+      console.error(err);
+    }
+
+    const gradient = ctx.createLinearGradient(0, height - 320, 0, height);
+    gradient.addColorStop(0, "rgba(11,14,20,0)");
+    gradient.addColorStop(1, "#0B0E14");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, height - 320, width, 320);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#F5F5F0";
+    ctx.font = "700 44px Inter, sans-serif";
+    wrapCanvasText(ctx, item.title, 36, height - 190, width - 72, 50);
+
+    ctx.fillStyle = "#C8FA3C";
+    ctx.font = "600 30px Inter, sans-serif";
+    const year = (item.release_date || "").slice(0, 4);
+    const ratingLine = `★ ${item.vote_average ? item.vote_average.toFixed(1) : "-"}  ·  ${year || "-"}`;
+    ctx.fillText(ratingLine, 36, height - 95);
+
+    if (userRating) {
+      ctx.fillStyle = "#F5F5F0";
+      ctx.font = "28px Inter, sans-serif";
+      ctx.fillText(`A minha nota: ${"★".repeat(userRating)}${"☆".repeat(5 - userRating)}`, 36, height - 55);
+    }
+
+    ctx.fillStyle = "rgba(245,245,240,0.7)";
+    ctx.font = "600 24px Inter, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("CineLista", width - 36, 46);
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("Não foi possível gerar a imagem.");
+
+    const file = new File([blob], `cinelista-${item.id}.png`, { type: "image/png" });
+    const shareText = `${item.title} — a ver na CineLista`;
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: item.title, text: shareText });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cinelista-${item.id}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      alert("Imagem descarregada — a partilha direta não é suportada neste navegador.");
+    }
+  } catch (err) {
+    if (err.name !== "AbortError") {
+      console.error(err);
+      alert("Não foi possível gerar a imagem de partilha.");
+    }
+  } finally {
+    shareBtn.textContent = originalLabel;
+    shareBtn.disabled = false;
+  }
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(" ");
+  let line = "";
+  const lines = [];
+  words.forEach((word) => {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  });
+  if (line) lines.push(line);
+  const startY = y - (lines.length - 1) * lineHeight;
+  lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, x, startY + i * lineHeight));
+}
+
+// ---------- Anúncios (Google AdSense) ----------
+// Define o teu ID de editor aqui depois de seres aprovado (ex.: "ca-pub-1234567890123456")
+// e descomenta o <script> do AdSense no <head> do index.html com o mesmo ID.
+const ADSENSE_CLIENT = "";
+// Cria as unidades de anúncio no AdSense (Anúncios > Por unidade de anúncio) e cola aqui os
+// respetivos IDs de slot — um para a fila "Descobrir", outro para a ficha de filme/série.
+const ADSENSE_SLOTS = {
+  discoverRow: "",
+  modalDetail: "",
+};
+
+function adsEnabled() {
+  return !!ADSENSE_CLIENT && localStorage.getItem(COOKIE_CONSENT_KEY) === "accepted";
+}
+
+// Substitui um placeholder ".ad-slot" por uma unidade de anúncio real e pede ao AdSense para a
+// preencher — tem de ser chamado de novo sempre que o slot é reinserido no DOM (SPA sem reload).
+function renderAdUnit(container, slotKey) {
+  if (!container) return;
+  const slot = ADSENSE_SLOTS[slotKey];
+  if (!adsEnabled() || !slot) return;
+  container.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${ADSENSE_CLIENT}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+  try {
+    (window.adsbygoogle = window.adsbygoogle || []).push({});
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 // ---------- TMDb (via proxy /api/tmdb — a key nunca chega ao browser) ----------
@@ -1102,7 +1245,54 @@ function populateGenreFilter() {
 }
 
 function isFiltering() {
-  return !!state.query || !!state.genreFilter || state.sortFilter !== "popularity.desc";
+  return !!state.query || !!state.genreFilter || !!state.providerFilter || state.sortFilter !== "popularity.desc";
+}
+
+// ---------- Filtro por plataforma de streaming (Portugal) ----------
+// Cacheia por tipo de media (movie/tv) — "anime" mapeia para /tv, tal como no resto do código.
+async function populateProviderFilter() {
+  const type = apiType();
+  if (!state.providers) state.providers = {};
+  if (!state.providers[type]) {
+    if (!hasValidApiKey()) return;
+    try {
+      const data = await tmdbFetch(`/watch/providers/${type}`, { watch_region: "PT" });
+      state.providers[type] = (data.results || [])
+        .filter((p) => p.display_priorities?.PT !== undefined || p.display_priority !== undefined)
+        .sort((a, b) => (a.display_priorities?.PT ?? a.display_priority ?? 99) - (b.display_priorities?.PT ?? b.display_priority ?? 99))
+        .slice(0, 20);
+    } catch (err) {
+      state.providers[type] = [];
+      console.error(err);
+    }
+  }
+  const current = providerFilterSelect.value;
+  providerFilterSelect.innerHTML = `<option value="">Todas as plataformas</option>`;
+  state.providers[type].forEach((p) => {
+    providerFilterSelect.innerHTML += `<option value="${p.provider_id}">${p.provider_name}</option>`;
+  });
+  providerFilterSelect.value = state.providers[type].some((p) => String(p.provider_id) === current) ? current : "";
+}
+
+// ---------- Fila "Continuar a ver" (séries a meio na watchlist) ----------
+function renderContinueWatching() {
+  const section = document.getElementById("continue-watching-section");
+  const row = document.getElementById("continue-watching-row");
+  if (!isLoggedIn() || isFiltering()) {
+    section.classList.add("hidden");
+    return;
+  }
+  const data = getCurrentUserData();
+  const watching = data.watched
+    .filter((i) => i.type === "tv" && !isEntryFullyWatched(i) && (i.episodes || []).length > 0)
+    .sort((a, b) => (b.lastActivityAt || b.watchedAt || 0) - (a.lastActivityAt || a.watchedAt || 0));
+
+  if (!watching.length) {
+    section.classList.add("hidden");
+    return;
+  }
+  section.classList.remove("hidden");
+  renderGrid(row, watching, null);
 }
 
 async function renderHero(endpoint, params = {}) {
@@ -1212,6 +1402,10 @@ async function loadGrid(append = false) {
       } else if (state.genreFilter) {
         params.with_genres = state.genreFilter;
       }
+      if (state.providerFilter) {
+        params.with_watch_providers = state.providerFilter;
+        params.watch_region = "PT";
+      }
       data = await tmdbFetch(`/discover/${type}`, params);
     }
     state.totalPages = data.total_pages || 1;
@@ -1244,6 +1438,9 @@ async function loadDiscover() {
   }
   apiKeyWarning.classList.add("hidden");
   populateGenreFilter();
+  populateProviderFilter();
+  renderContinueWatching();
+  renderAdUnit(document.getElementById("discover-ad-slot"), "discoverRow");
 
   const filtering = isFiltering();
   hero.classList.toggle("hidden", filtering);
@@ -1267,8 +1464,10 @@ typeTabs.querySelectorAll(".tab-btn").forEach((btn) => {
     state.type = btn.dataset.type;
     state.query = "";
     state.genreFilter = "";
+    state.providerFilter = "";
     state.sortFilter = "popularity.desc";
     genreFilterSelect.value = "";
+    providerFilterSelect.value = "";
     sortFilterSelect.value = "popularity.desc";
     searchInput.value = "";
     loadDiscover();
@@ -1375,6 +1574,11 @@ genreFilterSelect.addEventListener("change", () => {
   loadDiscover();
 });
 
+providerFilterSelect.addEventListener("change", () => {
+  state.providerFilter = providerFilterSelect.value;
+  loadDiscover();
+});
+
 sortFilterSelect.addEventListener("change", () => {
   state.sortFilter = sortFilterSelect.value;
   loadDiscover();
@@ -1391,6 +1595,15 @@ document.querySelectorAll("#view-watchlist .sub-tabs .tab-btn").forEach((btn) =>
     document.querySelectorAll("#view-watchlist .sub-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     state.listTab = btn.dataset.list;
+    renderWatchlistView();
+  });
+});
+
+document.querySelectorAll(".category-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".category-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.watchlistCategory = btn.dataset.category;
     renderWatchlistView();
   });
 });
@@ -1421,7 +1634,8 @@ function renderWatchlistView() {
       : state.listTab === "watching"
       ? data.watched.filter((i) => !isEntryFullyWatched(i))
       : data.watched.filter(isEntryFullyWatched);
-  const sorted = [...items].sort((a, b) => (b.addedAt || b.watchedAt || 0) - (a.addedAt || a.watchedAt || 0));
+  const categorized = state.watchlistCategory === "all" ? items : items.filter((i) => itemCategory(i) === state.watchlistCategory);
+  const sorted = [...categorized].sort((a, b) => (b.addedAt || b.watchedAt || 0) - (a.addedAt || a.watchedAt || 0));
 
   renderGrid(watchlistGrid, sorted, null, {
     removable: true,
@@ -1758,10 +1972,15 @@ async function openModal(id, type) {
         <div class="modal-meta">${genres}</div>
         ${trailer ? `<a class="trailer-link" href="https://www.youtube.com/watch?v=${trailer.key}" target="_blank" rel="noopener">▶ Ver trailer</a>` : ""}
         <p class="modal-overview">${data.overview || "Sem descrição disponível."}</p>
-        <div class="modal-actions">${actionsHtml}</div>
+        <div class="modal-actions">
+          ${actionsHtml}
+          <button id="modal-share-btn" class="modal-action-btn" type="button">📤 Partilhar</button>
+        </div>
 
         <h3 class="modal-section-title">Onde assistir <span style="font-weight:400;color:var(--text-dimmer);font-size:0.7rem;">(JustWatch via TMDb)</span></h3>
         <div class="providers-row">${providersHtml}</div>
+
+        <div class="ad-slot" id="modal-ad-slot">Espaço de anúncio</div>
 
         ${
           nextEpisode
@@ -1838,6 +2057,12 @@ async function openModal(id, type) {
     document.querySelectorAll(".cast-member[data-person-id]").forEach((el) => {
       el.addEventListener("click", () => openPersonModal(Number(el.dataset.personId)));
     });
+
+    document.getElementById("modal-share-btn").addEventListener("click", () => {
+      shareItemCard(item, watchedEntry?.rating || 0);
+    });
+
+    renderAdUnit(document.getElementById("modal-ad-slot"), "modalDetail");
 
     document.querySelectorAll(".season-block").forEach((block) => {
       const seasonNum = Number(block.dataset.season);

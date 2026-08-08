@@ -22,7 +22,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="canonical" href="index.html">
-<!-- Google AdSense: depois de aprovado, substitui ca-pub-XXXXXXXXXXXXXXXX pelo teu ID de editor -->
+<!-- Google AdSense: depois de aprovado, define o teu ID de editor em ADSENSE_CLIENT (script.js)
+     e descomenta as duas linhas abaixo, substituindo ca-pub-XXXXXXXXXXXXXXXX pelo mesmo ID -->
 <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
 <!-- Verificação de propriedade do site no AdSense (a Google dá-te esta tag depois de adicionares o site) -->
 <!-- <meta name="google-adsense-account" content="ca-pub-XXXXXXXXXXXXXXXX"> -->
@@ -48,6 +49,7 @@
         </div>
 
         <div class="account-area">
+          <button id="notify-icon-btn" class="icon-header-btn hidden" title="Ativar notificações de novos episódios" type="button">🔔</button>
           <button id="calendar-icon-btn" class="icon-header-btn hidden" title="Calendário de estreias" type="button">📅</button>
           <button id="auth-btn" class="btn-outline">Entrar</button>
           <div id="user-menu" class="user-menu hidden">
@@ -79,6 +81,11 @@
 
     <!-- Vista: Descobrir -->
     <section id="view-discover" class="view active">
+      <div id="continue-watching-section" class="row-section hidden">
+        <h3 class="row-title">Continuar a ver</h3>
+        <div id="continue-watching-row" class="row-scroll"></div>
+      </div>
+
       <section id="hero" class="hero hidden">
         <div class="hero-backdrop-wrap">
           <img id="hero-backdrop" class="hero-backdrop" src="" alt="">
@@ -99,6 +106,9 @@
         <select id="genre-filter">
           <option value="">Todos os géneros</option>
         </select>
+        <select id="provider-filter">
+          <option value="">Todas as plataformas</option>
+        </select>
         <select id="sort-filter">
           <option value="popularity.desc">Mais populares</option>
           <option value="vote_average.desc">Melhor avaliados</option>
@@ -110,9 +120,9 @@
       <h2 id="section-title" class="view-title hidden"></h2>
       <div id="loading" class="loading hidden">A carregar...</div>
 
-      <!-- Espaço de anúncio: depois de aprovado no AdSense, substitui isto pelo <ins class="adsbygoogle">
-           que a Google te der para esta unidade de anúncio -->
-      <div class="ad-slot">Espaço de anúncio</div>
+      <!-- Preenchido automaticamente por renderAdUnit() em script.js assim que ADSENSE_CLIENT
+           e ADSENSE_SLOTS.discoverRow estiverem configurados -->
+      <div id="discover-ad-slot" class="ad-slot">Espaço de anúncio</div>
 
       <div id="rows-container"></div>
 
