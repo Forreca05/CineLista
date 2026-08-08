@@ -828,14 +828,16 @@ function isInWatchlist(id, type) {
   return data.watchlist.some((i) => i.id === id && i.type === type);
 }
 
-// Uma série só conta como "vista" quando todos os episódios conhecidos estão marcados
-// (ou quando foi explicitamente marcada como vista de uma vez, via manuallyCompleted).
-// Sem isto, marcar um único episódio já fazia o cartão/série aparecer como visto por inteiro.
+// Uma série só conta como "vista" quando todos os episódios conhecidos estão marcados.
+// "watchedUpTo" guarda quantos episódios existiam no total quando foi marcada de uma vez
+// (botão/ícone "visto", sem passar pelas checkboxes por episódio) — se entretanto saírem
+// episódios novos (totalEpisodes sobe), deixa de bater certo e a série volta sozinha para
+// "a ver", em vez de ficar "vista" para sempre por causa de uma flag fixa.
 function isEntryFullyWatched(entry) {
   if (!entry) return false;
-  if (entry.type === "tv" && entry.episodes && entry.totalEpisodes && !entry.manuallyCompleted) {
-    return entry.episodes.length >= entry.totalEpisodes;
-  }
+  if (entry.type !== "tv" || !entry.totalEpisodes) return true;
+  if (entry.watchedUpTo && entry.watchedUpTo >= entry.totalEpisodes) return true;
+  if (entry.episodes) return entry.episodes.length >= entry.totalEpisodes;
   return true;
 }
 
@@ -864,13 +866,14 @@ function toggleWatched(item, rating) {
       if (idx >= 0 && isEntryFullyWatched(user.watched[idx])) {
         user.watched.splice(idx, 1);
       } else if (idx >= 0) {
-        user.watched[idx].manuallyCompleted = true;
+        if (item.total_episodes) user.watched[idx].totalEpisodes = item.total_episodes;
+        user.watched[idx].watchedUpTo = user.watched[idx].totalEpisodes || null;
       } else {
         const entry = { ...item, rating: 0, note: "", watchedAt: Date.now() };
         if (item.type === "tv") {
           entry.episodes = [];
           entry.totalEpisodes = item.total_episodes || null;
-          entry.manuallyCompleted = true;
+          entry.watchedUpTo = item.total_episodes || null;
         }
         user.watched.push(entry);
         const wIdx = user.watchlist.findIndex((i) => i.id === item.id && i.type === item.type);
@@ -931,7 +934,7 @@ function toggleEpisodeWatched(item, season, episode) {
   const key = episodeKey(season, episode);
   updateUserData((user) => {
     const entry = ensureWatchedEntry(user, item);
-    delete entry.manuallyCompleted; // volta a derivar o estado "visto" da lista real de episódios
+    delete entry.watchedUpTo; // volta a derivar o estado "visto" da lista real de episódios
     const idx = entry.episodes.indexOf(key);
     if (idx >= 0) entry.episodes.splice(idx, 1);
     else entry.episodes.push(key);
@@ -942,7 +945,7 @@ function setSeasonWatched(item, season, episodeNumbers, watched) {
   if (!isLoggedIn()) return openAuthModal("login");
   updateUserData((user) => {
     const entry = ensureWatchedEntry(user, item);
-    delete entry.manuallyCompleted;
+    delete entry.watchedUpTo;
     episodeNumbers.forEach((ep) => {
       const key = episodeKey(season, ep);
       const idx = entry.episodes.indexOf(key);
@@ -1621,6 +1624,17 @@ async function openModal(id, type) {
 
     const loggedIn = isLoggedIn();
     const inWatchlist = isInWatchlist(id, type);
+
+    // Mantém o total de episódios guardado sincronizado com o da TMDb sempre que a ficha é aberta —
+    // sem isto, uma série marcada como vista ficava "vista" para sempre mesmo depois de saírem
+    // episódios novos, porque o número total guardado nunca era atualizado.
+    if (loggedIn && type === "tv" && item.total_episodes) {
+      updateUserData((user) => {
+        const entry = user.watched.find((i) => i.id === item.id && i.type === item.type);
+        if (entry && entry.totalEpisodes !== item.total_episodes) entry.totalEpisodes = item.total_episodes;
+      });
+    }
+
     const watchedEntry = loggedIn ? getCurrentUserData().watched.find((i) => i.id === id && i.type === type) : null;
     const fullyWatched = isEntryFullyWatched(watchedEntry);
 
