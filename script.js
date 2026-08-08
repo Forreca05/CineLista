@@ -36,6 +36,7 @@ const userDropdown = document.getElementById("user-dropdown");
 const userNameLabel = document.getElementById("user-name-label");
 const logoutBtn = document.getElementById("logout-btn");
 const calendarIconBtn = document.getElementById("calendar-icon-btn");
+const notifyIconBtn = document.getElementById("notify-icon-btn");
 const logo = document.querySelector(".logo");
 
 const authOverlay = document.getElementById("auth-overlay");
@@ -548,11 +549,11 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
 }
 
 // ---------- Anúncios (Google AdSense) ----------
-// Define o teu ID de editor aqui depois de seres aprovado (ex.: "ca-pub-1234567890123456")
-// e descomenta o <script> do AdSense no <head> do index.html com o mesmo ID.
-const ADSENSE_CLIENT = "";
-// Cria as unidades de anúncio no AdSense (Anúncios > Por unidade de anúncio) e cola aqui os
-// respetivos IDs de slot — um para a fila "Descobrir", outro para a ficha de filme/série.
+// Auto ads (script no <head> do index.html) já trata da colocação automática sozinho — não
+// precisa de nada daqui. Isto só é usado se, mais tarde, quiseres controlar manualmente onde
+// os anúncios aparecem: cria unidades de anúncio em AdSense > Anúncios > Por unidade de anúncio,
+// cola aqui os IDs de slot, e os placeholders "Espaço de anúncio" passam a anúncios reais.
+const ADSENSE_CLIENT = "ca-pub-1541358906058299";
 const ADSENSE_SLOTS = {
   discoverRow: "",
   modalDetail: "",
@@ -750,6 +751,8 @@ function refreshAuthUI() {
     authBtn.classList.add("hidden");
     userMenu.classList.remove("hidden");
     calendarIconBtn.classList.remove("hidden");
+    notifyIconBtn.classList.remove("hidden");
+    updateNotifyIcon();
     const username = getCurrentUsername();
     renderAvatarEl(userAvatar, getCurrentUserData()?.avatar, username);
     userNameLabel.textContent = username;
@@ -758,10 +761,78 @@ function refreshAuthUI() {
     userMenu.classList.add("hidden");
     userDropdown.classList.add("hidden");
     calendarIconBtn.classList.add("hidden");
+    notifyIconBtn.classList.add("hidden");
   }
 }
 
 calendarIconBtn.addEventListener("click", () => showView("calendar"));
+
+// ---------- Notificações locais de novos episódios ----------
+// Sem servidor push, só conseguimos avisar enquanto a app está aberta no browser: ao iniciar
+// (uma vez por dia, no máximo) verificamos se alguma série da watchlist estreia episódio hoje.
+const NOTIFIED_EPISODES_KEY = "cinelista_notified_episodes";
+const NOTIFY_LAST_CHECK_KEY = "cinelista_notify_last_check";
+
+function updateNotifyIcon() {
+  if (!("Notification" in window)) {
+    notifyIconBtn.classList.add("hidden");
+    return;
+  }
+  const granted = Notification.permission === "granted";
+  notifyIconBtn.textContent = granted ? "🔔" : "🔕";
+  notifyIconBtn.title = granted
+    ? "Notificações de novos episódios ativas"
+    : "Ativar notificações de novos episódios";
+}
+
+async function checkAndNotifyUpcomingEpisodes(force = false) {
+  if (!("Notification" in window) || Notification.permission !== "granted" || !isLoggedIn()) return;
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  if (!force && localStorage.getItem(NOTIFY_LAST_CHECK_KEY) === todayKey) return;
+  localStorage.setItem(NOTIFY_LAST_CHECK_KEY, todayKey);
+
+  const shows = getCurrentUserData().watchlist.filter((i) => i.type === "tv");
+  if (!shows.length) return;
+
+  const notified = new Set(JSON.parse(localStorage.getItem(NOTIFIED_EPISODES_KEY) || "[]"));
+
+  try {
+    const details = await Promise.all(shows.map((s) => tmdbFetch(`/tv/${s.id}`).catch(() => null)));
+    details.forEach((d, i) => {
+      const next = d?.next_episode_to_air;
+      if (!next?.air_date || next.air_date !== todayKey) return;
+      const key = `${shows[i].id}-S${next.season_number}E${next.episode_number}`;
+      if (notified.has(key)) return;
+      notified.add(key);
+      new Notification(`${shows[i].title} — novo episódio hoje`, {
+        body: `T${next.season_number}E${next.episode_number}${next.name ? ` — "${next.name}"` : ""}`,
+        icon: "icons/icon-192.png",
+      });
+    });
+    localStorage.setItem(NOTIFIED_EPISODES_KEY, JSON.stringify([...notified]));
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+notifyIconBtn.addEventListener("click", async () => {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "denied") {
+    alert("As notificações estão bloqueadas nas definições do navegador para este site.");
+    return;
+  }
+  if (Notification.permission === "default") {
+    await Notification.requestPermission();
+    updateNotifyIcon();
+    if (Notification.permission === "granted") {
+      new Notification("CineLista", { body: "Notificações ativas — avisamos-te quando estrear um episódio novo de uma série na tua watchlist." });
+      checkAndNotifyUpcomingEpisodes(true);
+    }
+    return;
+  }
+  alert("Notificações já ativas. Vais ser avisado quando uma série da tua watchlist tiver um episódio novo hoje (enquanto tiveres a CineLista aberta no navegador).");
+});
 
 logo.addEventListener("click", () => {
   showView("discover");
@@ -1100,6 +1171,7 @@ function toggleEpisodeWatched(item, season, episode) {
   updateUserData((user) => {
     const entry = ensureWatchedEntry(user, item);
     delete entry.watchedUpTo; // volta a derivar o estado "visto" da lista real de episódios
+    entry.lastActivityAt = Date.now(); // usado para ordenar a fila "Continuar a ver"
     const idx = entry.episodes.indexOf(key);
     if (idx >= 0) entry.episodes.splice(idx, 1);
     else entry.episodes.push(key);
@@ -1111,6 +1183,7 @@ function setSeasonWatched(item, season, episodeNumbers, watched) {
   updateUserData((user) => {
     const entry = ensureWatchedEntry(user, item);
     delete entry.watchedUpTo;
+    entry.lastActivityAt = Date.now();
     episodeNumbers.forEach((ep) => {
       const key = episodeKey(season, ep);
       const idx = entry.episodes.indexOf(key);
@@ -2292,6 +2365,9 @@ function initCookieBanner() {
   document.getElementById("cookie-accept").addEventListener("click", () => {
     localStorage.setItem(COOKIE_CONSENT_KEY, "accepted");
     banner.classList.add("hidden");
+    // Se os anúncios já estiverem configurados, preenche já a unidade visível em vez de
+    // obrigar a mudar de vista para o slot aparecer.
+    renderAdUnit(document.getElementById("discover-ad-slot"), "discoverRow");
   });
   document.getElementById("cookie-decline").addEventListener("click", () => {
     localStorage.setItem(COOKIE_CONSENT_KEY, "declined");
@@ -2307,6 +2383,7 @@ async function init() {
   await loadGenres();
   loadDiscover();
   await loadSharedListFromUrl();
+  checkAndNotifyUpcomingEpisodes();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch((err) => console.error(err));
