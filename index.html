@@ -24,7 +24,9 @@
 <link rel="canonical" href="index.html">
 <!-- Google AdSense (Auto ads): o <script> é injetado dinamicamente por loadAdSenseScript() em
      script.js, em vez de estar fixo aqui — assim consegue saltar-se para a conta do dono do
-     site (ADSENSE_OWNER_USERNAME), que nunca chega a carregar anúncios. -->
+     site (ADSENSE_OWNER_USERNAME), que nunca chega a carregar anúncios. Por isso a verificação
+     de propriedade do site no AdSense usa o método "Metatag" (estática, não precisa do script). -->
+<meta name="google-adsense-account" content="ca-pub-1541358906058299">
 </head>
 <body>
   <header>
@@ -79,11 +81,6 @@
 
     <!-- Vista: Descobrir -->
     <section id="view-discover" class="view active">
-      <div id="continue-watching-section" class="row-section hidden">
-        <h3 class="row-title">Continuar a ver</h3>
-        <div id="continue-watching-row" class="row-scroll"></div>
-      </div>
-
       <section id="hero" class="hero hidden">
         <div class="hero-backdrop-wrap">
           <img id="hero-backdrop" class="hero-backdrop" src="" alt="">
@@ -99,6 +96,11 @@
           </div>
         </div>
       </section>
+
+      <div id="continue-watching-section" class="row-section hidden">
+        <h3 class="row-title">Continuar a ver</h3>
+        <div id="continue-watching-row" class="row-scroll"></div>
+      </div>
 
       <div class="filter-bar">
         <select id="genre-filter">
@@ -117,10 +119,6 @@
 
       <h2 id="section-title" class="view-title hidden"></h2>
       <div id="loading" class="loading hidden">A carregar...</div>
-
-      <!-- Preenchido automaticamente por renderAdUnit() em script.js assim que ADSENSE_CLIENT
-           e ADSENSE_SLOTS.discoverRow estiverem configurados -->
-      <div id="discover-ad-slot" class="ad-slot">Espaço de anúncio</div>
 
       <div id="rows-container"></div>
 
@@ -159,8 +157,24 @@
       </div>
       <div id="calendar-content" class="hidden">
         <h2 class="view-title">Próximos episódios</h2>
-        <p class="classics-intro">Séries na tua watchlist com data de estreia de novo episódio confirmada.</p>
-        <div id="calendar-list" class="calendar-list"></div>
+        <p class="classics-intro">Séries na tua watchlist e "A ver" com data de estreia de novo episódio confirmada.</p>
+        <div class="calendar-layout">
+          <div class="calendar-grid-wrap">
+            <div class="calendar-nav">
+              <button id="calendar-prev-btn" class="icon-btn" type="button" title="Mês anterior">‹</button>
+              <span id="calendar-month-label" class="calendar-month-label"></span>
+              <button id="calendar-next-btn" class="icon-btn" type="button" title="Mês seguinte">›</button>
+            </div>
+            <div class="calendar-weekdays">
+              <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span>
+            </div>
+            <div id="calendar-grid" class="calendar-grid"></div>
+          </div>
+          <div class="calendar-day-panel">
+            <h3 id="calendar-day-title" class="calendar-day-title"></h3>
+            <div id="calendar-day-list" class="calendar-day-list"></div>
+          </div>
+        </div>
       </div>
     </section>
 

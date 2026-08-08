@@ -1053,6 +1053,89 @@ main {
   font-weight: 600;
 }
 
+/* Fila "Continuar a ver": cartões horizontais e baixos (miniatura + título + barra de
+   progresso), em vez dos pósteres verticais grandes usados no resto do site. */
+.continue-card {
+  flex: 0 0 240px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: var(--card);
+  border-radius: 8px;
+  padding: 0.5rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.continue-card:hover {
+  background: var(--card-hover);
+}
+
+.continue-thumb {
+  position: relative;
+  flex: 0 0 76px;
+  aspect-ratio: 2 / 3;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.continue-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.continue-thumb .watched-btn {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 24px;
+  height: 24px;
+  font-size: 0.8rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.continue-card:hover .watched-btn,
+.continue-card:focus-within .watched-btn {
+  opacity: 1;
+}
+
+.continue-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.continue-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.continue-meta {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--orange);
+  margin-top: 0.25rem;
+}
+
+.continue-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+  margin-top: 0.4rem;
+  overflow: hidden;
+}
+
+.continue-bar-fill {
+  height: 100%;
+  background: var(--green);
+}
+
 /* Pessoa (ator) */
 .person-photo {
   width: 160px;
@@ -1755,20 +1838,130 @@ footer p {
   white-space: nowrap;
 }
 
-/* Calendário */
-.calendar-list {
+/* Calendário: grelha do mês à esquerda + painel do dia selecionado à direita */
+.calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .calendar-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.calendar-grid-wrap {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+}
+
+.calendar-nav .icon-btn {
+  position: static;
+  opacity: 1;
+}
+
+.calendar-month-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  margin-bottom: 0.4rem;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+}
+
+.calendar-day-cell {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
+.calendar-day-cell:hover {
+  background: var(--card-hover);
+}
+
+.calendar-day-cell.is-today {
+  border: 1px solid var(--border);
+}
+
+.calendar-day-cell.is-selected {
+  background: var(--green);
+  color: #1a1200;
+  font-weight: 700;
+}
+
+.calendar-day-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+.calendar-day-cell.is-selected .calendar-day-dot {
+  background: #1a1200;
+}
+
+.calendar-day-panel {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 1.1rem;
+  min-height: 200px;
+}
+
+.calendar-day-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 0.9rem;
+  text-transform: capitalize;
+}
+
+.calendar-day-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
 }
 
 .calendar-item {
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: var(--card);
+  background: var(--bg);
   border-radius: 8px;
-  padding: 0.9rem 1.1rem;
+  padding: 0.7rem 0.9rem;
   cursor: pointer;
 }
 
@@ -1777,7 +1970,7 @@ footer p {
 }
 
 .calendar-poster {
-  width: 50px;
+  width: 46px;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: 4px;
@@ -1786,25 +1979,17 @@ footer p {
 
 .calendar-info {
   flex: 1;
+  min-width: 0;
 }
 
 .calendar-show-title {
   font-weight: 700;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .calendar-episode-info {
   color: var(--text-dim);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   margin-top: 0.15rem;
-}
-
-.calendar-date {
-  font-family: var(--font-mono);
-  color: var(--green);
-  font-weight: 700;
-  font-size: 0.82rem;
-  white-space: nowrap;
-  flex-shrink: 0;
 }

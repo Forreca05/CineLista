@@ -816,7 +816,7 @@ async function checkAndNotifyUpcomingEpisodes(force = false) {
   if (!force && localStorage.getItem(NOTIFY_LAST_CHECK_KEY) === todayKey) return;
   localStorage.setItem(NOTIFY_LAST_CHECK_KEY, todayKey);
 
-  const shows = getCurrentUserData().watchlist.filter((i) => i.type === "tv");
+  const shows = getTrackedTvShows();
   if (!shows.length) return;
 
   const notified = new Set(JSON.parse(localStorage.getItem(NOTIFIED_EPISODES_KEY) || "[]"));
@@ -1112,7 +1112,23 @@ function toggleWatchlist(item) {
   });
 }
 
-function toggleWatched(item, rating) {
+// Marca todos os episódios de todas as temporadas como vistos numa entrada. Quando temos a
+// lista de temporadas (ficha do filme/série, com episode_count por temporada), preenche mesmo
+// entry.episodes — para os checkboxes por episódio aparecerem todos marcados ao reabrir. Sem
+// essa lista (ex.: botão rápido no cartão, fora da ficha), cai para o antigo "watchedUpTo".
+function markAllEpisodesWatched(entry, seasons) {
+  delete entry.watchedUpTo;
+  if (seasons && seasons.length) {
+    entry.episodes = [];
+    seasons.forEach((s) => {
+      for (let ep = 1; ep <= s.episode_count; ep++) entry.episodes.push(episodeKey(s.season_number, ep));
+    });
+  } else {
+    entry.watchedUpTo = entry.totalEpisodes || null;
+  }
+}
+
+function toggleWatched(item, rating, seasons) {
   if (!isLoggedIn()) return openAuthModal("login");
   updateUserData((user) => {
     const idx = user.watched.findIndex((i) => i.id === item.id && i.type === item.type);
@@ -1124,14 +1140,14 @@ function toggleWatched(item, rating) {
       } else if (idx >= 0) {
         if (item.total_episodes) user.watched[idx].totalEpisodes = item.total_episodes;
         if (item.episode_runtime) user.watched[idx].episodeRuntime = item.episode_runtime;
-        user.watched[idx].watchedUpTo = user.watched[idx].totalEpisodes || null;
+        if (item.type === "tv") markAllEpisodesWatched(user.watched[idx], seasons);
       } else {
         const entry = { ...item, rating: 0, note: "", watchedAt: Date.now() };
         if (item.type === "tv") {
           entry.episodes = [];
           entry.totalEpisodes = item.total_episodes || null;
           entry.episodeRuntime = item.episode_runtime || null;
-          entry.watchedUpTo = item.total_episodes || null;
+          markAllEpisodesWatched(entry, seasons);
         }
         user.watched.push(entry);
         const wIdx = user.watchlist.findIndex((i) => i.id === item.id && i.type === item.type);
@@ -1242,6 +1258,22 @@ function itemCategory(item) {
 }
 
 // ---------- Renderização de cartões ----------
+// Só a vista "A Minha Lista" precisa de se voltar a desenhar por completo ao clicar num botão
+// de um cartão — é a própria lista a mudar de conteúdo (o item sai do "Por ver", por exemplo).
+// Nas restantes vistas (Descobrir, Coleções, ficha...) o cartão continua visível na mesma, por
+// isso basta atualizar o ícone do próprio botão em vez de voltar a pedir tudo à TMDb — evitava-se
+// um "reload" visível (skeletons a piscar) só para trocar um "+" por um "✓".
+function refreshAfterCardAction(item) {
+  if (state.view === "watchlist") {
+    refreshCurrentView();
+    return;
+  }
+  if (state.view === "discover") renderContinueWatching();
+  if (String(hero.dataset.id) === String(item.id)) {
+    heroWatchlistBtn.textContent = isInWatchlist(item.id, item.type) ? "✓ Na watchlist" : "+ Watchlist";
+  }
+}
+
 function renderGrid(container, items, type, options = {}) {
   container.innerHTML = "";
   if (!items.length) {
@@ -1295,13 +1327,19 @@ function renderGrid(container, items, type, options = {}) {
     card.querySelector(".watchlist-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       toggleWatchlist(item);
-      refreshCurrentView();
+      const btn = e.currentTarget;
+      const active = isInWatchlist(item.id, item.type);
+      btn.classList.toggle("active", active);
+      btn.textContent = active ? "✓" : "+";
+      refreshAfterCardAction(item);
     });
 
     card.querySelector(".watched-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       toggleWatched(item);
-      refreshCurrentView();
+      const btn = e.currentTarget;
+      btn.classList.toggle("active", isWatched(item.id, item.type));
+      refreshAfterCardAction(item);
     });
 
     if (options.removable) {
@@ -1389,7 +1427,31 @@ function renderContinueWatching() {
     return;
   }
   section.classList.remove("hidden");
-  renderGrid(row, watching, null);
+  row.innerHTML = "";
+  watching.forEach((item) => {
+    const pct = item.totalEpisodes ? Math.round((item.episodes.length / item.totalEpisodes) * 100) : 0;
+
+    const card = document.createElement("div");
+    card.className = "continue-card";
+    card.innerHTML = `
+      <div class="continue-thumb">
+        <img src="${posterUrl(item.poster_path)}" alt="${item.title}" loading="lazy">
+        <button class="icon-btn watched-btn" title="Marcar como visto">👁</button>
+      </div>
+      <div class="continue-body">
+        <div class="continue-title">${item.title}</div>
+        <div class="continue-meta">${item.episodes.length}/${item.totalEpisodes} episódios</div>
+        <div class="continue-bar"><div class="continue-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+    card.addEventListener("click", () => openModal(item.id, item.type));
+    card.querySelector(".watched-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleWatched(item);
+      renderContinueWatching();
+    });
+    row.appendChild(card);
+  });
 }
 
 async function renderHero(endpoint, params = {}) {
@@ -1537,7 +1599,6 @@ async function loadDiscover() {
   populateGenreFilter();
   populateProviderFilter();
   renderContinueWatching();
-  renderAdUnit(document.getElementById("discover-ad-slot"), "discoverRow");
 
   const filtering = isFiltering();
   hero.classList.toggle("hidden", filtering);
@@ -1744,10 +1805,32 @@ function renderWatchlistView() {
 }
 
 // ---------- Vista: Calendário de estreias ----------
+// Séries "a acompanhar": tanto as que estão só na watchlist (por ver) como as que já
+// começaste a ver mas ainda não terminaste ("A ver") — uma série sai da watchlist assim que
+// marcas o 1º episódio, por isso só olhar para a watchlist deixava de fora quem já vai a meio.
+function getTrackedTvShows() {
+  const data = getCurrentUserData();
+  if (!data) return [];
+  const watchlistShows = data.watchlist.filter((i) => i.type === "tv");
+  const watchingShows = data.watched.filter((i) => i.type === "tv" && !isEntryFullyWatched(i));
+  const seen = new Set();
+  return [...watchlistShows, ...watchingShows].filter((s) => {
+    const key = `${s.id}-${s.type}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// Estado do calendário: guarda-se fora da função porque a grelha (mudar de mês, escolher um
+// dia) não deve obrigar a voltar a pedir tudo à TMDb — só o carregamento inicial precisa disso.
+let calendarUpcomingByDate = new Map(); // "AAAA-MM-DD" -> [{ show, next }]
+let calendarViewDate = new Date(); // mês atualmente visível na grelha
+let calendarSelectedKey = null; // dia selecionado (para o painel à direita)
+
 async function renderCalendarView() {
   const loginRequired = document.getElementById("calendar-login-required");
   const content = document.getElementById("calendar-content");
-  const list = document.getElementById("calendar-list");
 
   if (!isLoggedIn()) {
     loginRequired.classList.remove("hidden");
@@ -1756,50 +1839,124 @@ async function renderCalendarView() {
   }
   loginRequired.classList.add("hidden");
   content.classList.remove("hidden");
-  list.innerHTML = `<div class="loading">A carregar...</div>`;
+  document.getElementById("calendar-grid").innerHTML = `<div class="loading">A carregar...</div>`;
+  document.getElementById("calendar-day-list").innerHTML = "";
 
-  const shows = getCurrentUserData().watchlist.filter((i) => i.type === "tv");
+  const shows = getTrackedTvShows();
+  calendarUpcomingByDate = new Map();
+  const todayKey = new Date().toISOString().slice(0, 10);
+  calendarSelectedKey = todayKey;
+  calendarViewDate = new Date();
+
   if (!shows.length) {
-    list.innerHTML = `<div class="empty-state">Ainda não tens séries na watchlist. Adiciona algumas para veres aqui as próximas estreias.</div>`;
+    document.getElementById("calendar-grid").innerHTML = "";
+    document.getElementById("calendar-day-list").innerHTML = `<div class="empty-state">Ainda não tens séries na watchlist nem "A ver". Adiciona algumas para veres aqui as próximas estreias.</div>`;
+    renderCalendarMonth();
     return;
   }
 
   try {
     const details = await Promise.all(shows.map((s) => tmdbFetch(`/tv/${s.id}`).catch(() => null)));
-    const upcoming = shows
-      .map((show, i) => ({ show, next: details[i]?.next_episode_to_air }))
-      .filter((entry) => entry.next?.air_date)
-      .sort((a, b) => new Date(a.next.air_date) - new Date(b.next.air_date));
-
-    if (!upcoming.length) {
-      list.innerHTML = `<div class="empty-state">Nenhuma das tuas séries na watchlist tem data de estreia confirmada de momento.</div>`;
-      return;
-    }
-
-    list.innerHTML = upcoming
-      .map(({ show, next }) => {
-        const dateLabel = new Date(next.air_date).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" });
-        return `
-          <div class="calendar-item" data-id="${show.id}" data-type="tv">
-            <img class="calendar-poster" src="${posterUrl(show.poster_path)}" alt="${show.title}">
-            <div class="calendar-info">
-              <div class="calendar-show-title">${show.title}</div>
-              <div class="calendar-episode-info">T${next.season_number}E${next.episode_number}${next.name ? ` — "${next.name}"` : ""}</div>
-            </div>
-            <div class="calendar-date">${dateLabel}</div>
-          </div>
-        `;
-      })
-      .join("");
-
-    list.querySelectorAll(".calendar-item").forEach((el) => {
-      el.addEventListener("click", () => openModal(Number(el.dataset.id), el.dataset.type));
+    shows.forEach((show, i) => {
+      const next = details[i]?.next_episode_to_air;
+      if (!next?.air_date) return;
+      const list = calendarUpcomingByDate.get(next.air_date) || [];
+      list.push({ show, next });
+      calendarUpcomingByDate.set(next.air_date, list);
     });
+
+    // Por omissão, seleciona o dia com estreia mais próximo (hoje ou o primeiro depois de hoje);
+    // se não houver nenhuma estreia futura, mostra na mesma o mês/dia de hoje.
+    const sortedDates = [...calendarUpcomingByDate.keys()].sort();
+    calendarSelectedKey = sortedDates.find((d) => d >= todayKey) || sortedDates[0] || todayKey;
+    const [y, m] = calendarSelectedKey.split("-").map(Number);
+    calendarViewDate = new Date(y, m - 1, 1);
   } catch (err) {
-    list.innerHTML = `<div class="empty-state">Erro ao carregar o calendário.</div>`;
     console.error(err);
   }
+
+  renderCalendarMonth();
 }
+
+function renderCalendarMonth() {
+  const grid = document.getElementById("calendar-grid");
+  const label = document.getElementById("calendar-month-label");
+  const year = calendarViewDate.getFullYear();
+  const month = calendarViewDate.getMonth();
+
+  label.textContent = calendarViewDate.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
+
+  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7; // semana a começar na 2ª feira
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayKey = new Date().toISOString().slice(0, 10);
+
+  grid.innerHTML = "";
+  for (let i = 0; i < firstWeekday; i++) {
+    grid.appendChild(document.createElement("div"));
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const hasEpisodes = calendarUpcomingByDate.has(key);
+
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "calendar-day-cell";
+    if (key === todayKey) cell.classList.add("is-today");
+    if (key === calendarSelectedKey) cell.classList.add("is-selected");
+    cell.innerHTML = `<span>${day}</span>${hasEpisodes ? `<span class="calendar-day-dot"></span>` : ""}`;
+    cell.addEventListener("click", () => {
+      calendarSelectedKey = key;
+      renderCalendarMonth();
+    });
+    grid.appendChild(cell);
+  }
+
+  renderCalendarDayPanel();
+}
+
+function renderCalendarDayPanel() {
+  const title = document.getElementById("calendar-day-title");
+  const list = document.getElementById("calendar-day-list");
+  if (!calendarSelectedKey) return;
+
+  title.textContent = new Date(`${calendarSelectedKey}T00:00:00`).toLocaleDateString("pt-PT", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+
+  const entries = calendarUpcomingByDate.get(calendarSelectedKey) || [];
+  if (!entries.length) {
+    list.innerHTML = `<div class="empty-state">Sem episódios a estrear neste dia.</div>`;
+    return;
+  }
+  list.innerHTML = entries
+    .map(
+      ({ show, next }) => `
+        <div class="calendar-item" data-id="${show.id}" data-type="tv">
+          <img class="calendar-poster" src="${posterUrl(show.poster_path)}" alt="${show.title}">
+          <div class="calendar-info">
+            <div class="calendar-show-title">${show.title}</div>
+            <div class="calendar-episode-info">T${next.season_number}E${next.episode_number}${next.name ? ` — "${next.name}"` : ""}</div>
+          </div>
+        </div>
+      `
+    )
+    .join("");
+  list.querySelectorAll(".calendar-item").forEach((el) => {
+    el.addEventListener("click", () => openModal(Number(el.dataset.id), el.dataset.type));
+  });
+}
+
+document.getElementById("calendar-prev-btn").addEventListener("click", () => {
+  calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() - 1, 1);
+  renderCalendarMonth();
+});
+
+document.getElementById("calendar-next-btn").addEventListener("click", () => {
+  calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + 1, 1);
+  renderCalendarMonth();
+});
 
 // ---------- Vista: Estatísticas ----------
 const BADGES = [
@@ -2077,8 +2234,6 @@ async function openModal(id, type) {
         <h3 class="modal-section-title">Onde assistir <span style="font-weight:400;color:var(--text-dimmer);font-size:0.7rem;">(JustWatch via TMDb)</span></h3>
         <div class="providers-row">${providersHtml}</div>
 
-        <div class="ad-slot" id="modal-ad-slot">Espaço de anúncio</div>
-
         ${
           nextEpisode
             ? `<div class="next-episode-banner">
@@ -2158,8 +2313,6 @@ async function openModal(id, type) {
     document.getElementById("modal-share-btn").addEventListener("click", () => {
       shareItemCard(item, watchedEntry?.rating || 0);
     });
-
-    renderAdUnit(document.getElementById("modal-ad-slot"), "modalDetail");
 
     document.querySelectorAll(".season-block").forEach((block) => {
       const seasonNum = Number(block.dataset.season);
@@ -2281,7 +2434,7 @@ async function openModal(id, type) {
 
       document.getElementById("modal-watched-btn").addEventListener("click", () => {
         modalDirty = true;
-        toggleWatched(item);
+        toggleWatched(item, undefined, seasons);
         openModal(id, type);
       });
 
@@ -2389,9 +2542,6 @@ function initCookieBanner() {
   document.getElementById("cookie-accept").addEventListener("click", () => {
     localStorage.setItem(COOKIE_CONSENT_KEY, "accepted");
     banner.classList.add("hidden");
-    // Se os anúncios já estiverem configurados, preenche já a unidade visível em vez de
-    // obrigar a mudar de vista para o slot aparecer.
-    renderAdUnit(document.getElementById("discover-ad-slot"), "discoverRow");
   });
   document.getElementById("cookie-decline").addEventListener("click", () => {
     localStorage.setItem(COOKIE_CONSENT_KEY, "declined");
