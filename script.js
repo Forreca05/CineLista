@@ -3,6 +3,7 @@ const state = {
   query: "",
   view: "discover", // discover | watchlist | stats
   listTab: "towatch", // towatch | watching | watched
+  extrasTab: "lists", // lists | classics | quiz
   genres: { movie: {}, tv: {} },
   authMode: "login", // login | register
   genreFilter: "",
@@ -812,15 +813,30 @@ function refreshCurrentView() {
   if (state.view === "discover") loadDiscover();
   else if (state.view === "watchlist") renderWatchlistView();
   else if (state.view === "stats") renderStatsView();
-  else if (state.view === "classics") renderClassicsView();
-  else if (state.view === "lists") renderCuratedLists();
-  else if (state.view === "quiz") initQuizIfNeeded();
+  else if (state.view === "extras") renderExtrasView();
   else if (state.view === "calendar") renderCalendarView();
 }
 
 navLinks.forEach((link) => {
   link.addEventListener("click", () => showView(link.dataset.view));
 });
+
+// ---------- Vista: Extras (Coleções / Clássicos Grátis / Quiz) ----------
+document.querySelectorAll("#extras-tabs .tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.extrasTab = btn.dataset.extra;
+    renderExtrasView();
+  });
+});
+
+function renderExtrasView() {
+  document.querySelectorAll("#extras-tabs .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.extra === state.extrasTab));
+  document.querySelectorAll(".extras-panel").forEach((p) => p.classList.toggle("hidden", p.id !== `extras-${state.extrasTab}`));
+
+  if (state.extrasTab === "lists") renderCuratedLists();
+  else if (state.extrasTab === "classics") renderClassicsView();
+  else if (state.extrasTab === "quiz") initQuizIfNeeded();
+}
 
 // ---------- Ações de watchlist / vistos (cartões) ----------
 function isInWatchlist(id, type) {
@@ -868,12 +884,14 @@ function toggleWatched(item, rating) {
         user.watched.splice(idx, 1);
       } else if (idx >= 0) {
         if (item.total_episodes) user.watched[idx].totalEpisodes = item.total_episodes;
+        if (item.episode_runtime) user.watched[idx].episodeRuntime = item.episode_runtime;
         user.watched[idx].watchedUpTo = user.watched[idx].totalEpisodes || null;
       } else {
         const entry = { ...item, rating: 0, note: "", watchedAt: Date.now() };
         if (item.type === "tv") {
           entry.episodes = [];
           entry.totalEpisodes = item.total_episodes || null;
+          entry.episodeRuntime = item.episode_runtime || null;
           entry.watchedUpTo = item.total_episodes || null;
         }
         user.watched.push(entry);
@@ -887,6 +905,7 @@ function toggleWatched(item, rating) {
       if (item.type === "tv") {
         entry.episodes = [];
         entry.totalEpisodes = item.total_episodes || null;
+        entry.episodeRuntime = item.episode_runtime || null;
       }
       user.watched.push(entry);
       const wIdx = user.watchlist.findIndex((i) => i.id === item.id && i.type === item.type);
@@ -927,6 +946,7 @@ function ensureWatchedEntry(user, item) {
   }
   if (!entry.episodes) entry.episodes = [];
   if (item.total_episodes) entry.totalEpisodes = item.total_episodes;
+  if (item.episode_runtime) entry.episodeRuntime = item.episode_runtime;
   return entry;
 }
 
@@ -1515,21 +1535,26 @@ function renderStatsView() {
 
   const data = getCurrentUserData();
   const watched = data.watched;
+  const fullyWatched = watched.filter(isEntryFullyWatched);
+  const watching = watched.filter((i) => !isEntryFullyWatched(i));
   const watchlistCount = data.watchlist.length;
 
   renderBadges(data);
 
-  document.getElementById("stat-watched").textContent = watched.filter(isEntryFullyWatched).length;
+  document.getElementById("stat-watched").textContent = fullyWatched.length;
+  document.getElementById("stat-watching").textContent = watching.length;
   document.getElementById("stat-towatch").textContent = watchlistCount;
 
+  // Avaliações contam mesmo em séries ainda a meio — o utilizador já deu a opinião dele.
   const rated = watched.filter((i) => i.rating > 0);
   const avgRating = rated.length
     ? (rated.reduce((sum, i) => sum + i.rating, 0) / rated.length).toFixed(1)
     : "-";
   document.getElementById("stat-avg-rating").textContent = avgRating;
 
+  // Géneros favoritos só a partir do que está mesmo completo, para bater certo com "Vistos".
   const genreCounts = {};
-  watched.forEach((item) => {
+  fullyWatched.forEach((item) => {
     (item.genre_ids || []).forEach((gid) => {
       const name = state.genres[item.type]?.[gid];
       if (!name) return;
@@ -1541,8 +1566,24 @@ function renderStatsView() {
 
   document.getElementById("stat-favorite-genre").textContent = sortedGenres.length ? sortedGenres[0][0] : "-";
 
-  const totalMinutes = watched.reduce((sum, i) => sum + (i.runtime_minutes || 0), 0);
+  // Tempo visto: filmes contam o runtime completo; séries contam pelos episódios realmente
+  // marcados (ou pelo total, se foste tu que marcaste a série toda de uma vez) × duração média
+  // por episódio — antes disto, séries nunca entravam nesta conta.
+  const totalMinutes = watched.reduce((sum, i) => {
+    if (i.type === "movie") return sum + (i.runtime_minutes || 0);
+    const episodeCount = i.episodes && i.episodes.length ? i.episodes.length : i.watchedUpTo || 0;
+    return sum + episodeCount * (i.episodeRuntime || 0);
+  }, 0);
   document.getElementById("stat-watch-time").textContent = totalMinutes ? `${Math.round(totalMinutes / 60)}h` : "0h";
+
+  renderBarChart(
+    "type-chart",
+    [
+      ["Filmes", fullyWatched.filter((i) => i.type === "movie").length],
+      ["Séries", fullyWatched.filter((i) => i.type === "tv").length],
+    ],
+    "Marca filmes/séries como vistos para veres a proporção."
+  );
 
   renderBarChart(
     "rating-chart",
@@ -1623,6 +1664,7 @@ async function openModal(id, type) {
       genre_ids: (data.genres || []).map((g) => g.id),
       runtime_minutes: type === "movie" ? data.runtime : null,
       total_episodes: type === "tv" ? data.number_of_episodes || null : null,
+      episode_runtime: type === "tv" ? (data.episode_run_time && data.episode_run_time[0]) || null : null,
     };
 
     const loggedIn = isLoggedIn();
@@ -1634,7 +1676,9 @@ async function openModal(id, type) {
     if (loggedIn && type === "tv" && item.total_episodes) {
       updateUserData((user) => {
         const entry = user.watched.find((i) => i.id === item.id && i.type === item.type);
-        if (entry && entry.totalEpisodes !== item.total_episodes) entry.totalEpisodes = item.total_episodes;
+        if (!entry) return;
+        if (entry.totalEpisodes !== item.total_episodes) entry.totalEpisodes = item.total_episodes;
+        if (item.episode_runtime && entry.episodeRuntime !== item.episode_runtime) entry.episodeRuntime = item.episode_runtime;
       });
     }
 

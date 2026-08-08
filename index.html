@@ -34,10 +34,8 @@
       <nav class="main-nav">
         <button class="nav-link active" data-view="discover">Descobrir</button>
         <button class="nav-link" data-view="watchlist">A Minha Lista</button>
-        <button class="nav-link" data-view="lists">Coleções</button>
-        <button class="nav-link" data-view="quiz">Quiz</button>
+        <button class="nav-link" data-view="extras">Extras</button>
         <button class="nav-link" data-view="stats">Estatísticas</button>
-        <button class="nav-link" data-view="classics">Clássicos Grátis</button>
       </nav>
 
       <div class="header-right">
@@ -158,17 +156,34 @@
       <section id="shared-list-grid" class="grid"></section>
     </section>
 
-    <!-- Vista: Coleções -->
-    <section id="view-lists" class="view">
-      <h2 class="view-title">Coleções</h2>
-      <p class="classics-intro">Seleções feitas à mão, à volta de temas — não apenas os mais populares do momento.</p>
-      <div id="curated-lists-container"></div>
-    </section>
+    <!-- Vista: Extras (Coleções / Clássicos Grátis / Quiz) -->
+    <section id="view-extras" class="view">
+      <div id="extras-tabs" class="tabs sub-tabs">
+        <button class="tab-btn active" data-extra="lists">Coleções</button>
+        <button class="tab-btn" data-extra="classics">Clássicos Grátis</button>
+        <button class="tab-btn" data-extra="quiz">Quiz</button>
+      </div>
 
-    <!-- Vista: Quiz -->
-    <section id="view-quiz" class="view">
-      <h2 class="view-title">Adivinha o Filme</h2>
-      <div id="quiz-container" class="quiz-container"></div>
+      <div id="extras-lists" class="extras-panel">
+        <h2 class="view-title">Coleções</h2>
+        <p class="classics-intro">Seleções feitas à mão, à volta de temas — não apenas os mais populares do momento.</p>
+        <div id="curated-lists-container"></div>
+      </div>
+
+      <div id="extras-classics" class="extras-panel hidden">
+        <h2 class="view-title">Clássicos de domínio público</h2>
+        <p class="classics-intro">
+          Filmes cujos direitos de autor já expiraram — podes vê-los aqui mesmo, na íntegra e de graça,
+          através do <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>.
+          100% legal.
+        </p>
+        <section id="classics-grid" class="grid"></section>
+      </div>
+
+      <div id="extras-quiz" class="extras-panel hidden">
+        <h2 class="view-title">Adivinha o Filme</h2>
+        <div id="quiz-container" class="quiz-container"></div>
+      </div>
     </section>
 
     <!-- Vista: Estatísticas -->
@@ -184,8 +199,16 @@
             <span class="stat-label">Vistos</span>
           </div>
           <div class="stat-card">
+            <span id="stat-watching" class="stat-number">0</span>
+            <span class="stat-label">A ver</span>
+          </div>
+          <div class="stat-card">
             <span id="stat-towatch" class="stat-number">0</span>
             <span class="stat-label">Na watchlist</span>
+          </div>
+          <div class="stat-card">
+            <span id="stat-watch-time" class="stat-number">0h</span>
+            <span class="stat-label">Tempo visto</span>
           </div>
           <div class="stat-card">
             <span id="stat-avg-rating" class="stat-number">-</span>
@@ -195,14 +218,13 @@
             <span id="stat-favorite-genre" class="stat-number">-</span>
             <span class="stat-label">Género favorito</span>
           </div>
-          <div class="stat-card">
-            <span id="stat-watch-time" class="stat-number">0h</span>
-            <span class="stat-label">Tempo visto</span>
-          </div>
         </div>
 
         <h3 class="genres-title">Conquistas</h3>
         <div id="badges-grid" class="badges-grid"></div>
+
+        <h3 class="genres-title">Filmes vs. séries</h3>
+        <div id="type-chart" class="genre-chart"></div>
 
         <h3 class="genres-title">Géneros mais vistos</h3>
         <div id="genre-chart" class="genre-chart"></div>
@@ -215,16 +237,6 @@
       </div>
     </section>
 
-    <!-- Vista: Clássicos Grátis -->
-    <section id="view-classics" class="view">
-      <h2 class="view-title">Clássicos de domínio público</h2>
-      <p class="classics-intro">
-        Filmes cujos direitos de autor já expiraram — podes vê-los aqui mesmo, na íntegra e de graça,
-        através do <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>.
-        100% legal.
-      </p>
-      <section id="classics-grid" class="grid"></section>
-    </section>
   </main>
 
   <!-- Modal do player de vídeo -->
