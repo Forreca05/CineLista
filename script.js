@@ -33,6 +33,7 @@ const userDropdown = document.getElementById("user-dropdown");
 const userNameLabel = document.getElementById("user-name-label");
 const logoutBtn = document.getElementById("logout-btn");
 const calendarIconBtn = document.getElementById("calendar-icon-btn");
+const logo = document.querySelector(".logo");
 
 const authOverlay = document.getElementById("auth-overlay");
 const authClose = document.getElementById("auth-close");
@@ -243,6 +244,71 @@ const CURATED_LISTS = [
     ids: [680, 115, 141, 627, 185, 278],
   },
 ];
+
+const ANIME_LISTS = [
+  {
+    title: "Séries Populares",
+    desc: "Os animes mais vistos do momento.",
+    endpoint: "/discover/tv",
+    params: { with_genres: "16", with_original_language: "ja", sort_by: "popularity.desc", include_adult: false, "vote_count.gte": 50 },
+    type: "tv",
+  },
+  {
+    title: "Melhor Avaliados",
+    desc: "Os animes com a nota mais alta da comunidade.",
+    endpoint: "/discover/tv",
+    params: { with_genres: "16", with_original_language: "ja", sort_by: "vote_average.desc", include_adult: false, "vote_count.gte": 200 },
+    type: "tv",
+  },
+  {
+    title: "Estreias Recentes",
+    desc: "As séries de anime mais recentes.",
+    endpoint: "/discover/tv",
+    params: {
+      with_genres: "16",
+      with_original_language: "ja",
+      sort_by: "first_air_date.desc",
+      "first_air_date.lte": new Date().toISOString().slice(0, 10),
+      include_adult: false,
+      "vote_count.gte": 20,
+    },
+    type: "tv",
+  },
+  {
+    title: "Filmes de Animação Japonesa",
+    desc: "De Ghibli a Makoto Shinkai, o melhor do cinema de animação do Japão.",
+    endpoint: "/discover/movie",
+    params: { with_genres: "16", with_original_language: "ja", sort_by: "popularity.desc", include_adult: false, "vote_count.gte": 50 },
+    type: "movie",
+  },
+];
+
+async function renderAnimeLists() {
+  const container = document.getElementById("anime-lists-container");
+  container.innerHTML = "";
+
+  for (const list of ANIME_LISTS) {
+    const section = document.createElement("div");
+    section.className = "curated-list-section";
+    section.innerHTML = `
+      <div class="curated-list-header">
+        <div class="curated-list-title">${list.title}</div>
+        <div class="curated-list-desc">${list.desc}</div>
+      </div>
+      <div class="row-scroll">${skeletonCards(6)}</div>
+    `;
+    container.appendChild(section);
+
+    try {
+      const data = await tmdbFetch(list.endpoint, list.params);
+      const results = data.results || [];
+      renderGrid(section.querySelector(".row-scroll"), results.slice(0, 12), list.type);
+    } catch (err) {
+      section.remove();
+      console.error(err);
+    }
+  }
+}
 
 async function renderCuratedLists() {
   const container = document.getElementById("curated-lists-container");
@@ -571,6 +637,10 @@ function refreshAuthUI() {
 
 calendarIconBtn.addEventListener("click", () => showView("calendar"));
 
+logo.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
 function openAuthModal(mode = "login") {
   state.authMode = mode;
   applyAuthMode();
@@ -735,6 +805,7 @@ function refreshCurrentView() {
   else if (state.view === "stats") renderStatsView();
   else if (state.view === "classics") renderClassicsView();
   else if (state.view === "lists") renderCuratedLists();
+  else if (state.view === "animes") renderAnimeLists();
   else if (state.view === "quiz") initQuizIfNeeded();
   else if (state.view === "calendar") renderCalendarView();
 }

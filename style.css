@@ -62,6 +62,7 @@ header {
   letter-spacing: 0.2px;
   color: var(--text);
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .logo span {
