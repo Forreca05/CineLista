@@ -94,7 +94,7 @@ profileAvatarInput.addEventListener("change", async () => {
     renderAvatarEl(profileAvatarPreview, pendingAvatar, profileUsername.value);
     profileAvatarRemove.classList.remove("hidden");
   } catch (err) {
-    alert("Não foi possível carregar essa imagem.");
+    showToast("Não foi possível carregar essa imagem.", "error");
     console.error(err);
   } finally {
     profileAvatarInput.value = "";
@@ -167,8 +167,9 @@ importFileInput.addEventListener("change", async () => {
       user.watched = Array.isArray(parsed.watched) ? parsed.watched : user.watched;
     });
     refreshCurrentView();
+    showToast("Dados importados.", "success");
   } catch (err) {
-    alert("Ficheiro inválido.");
+    showToast("Ficheiro inválido.", "error");
     console.error(err);
   } finally {
     importFileInput.value = "";

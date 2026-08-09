@@ -50,7 +50,7 @@ async function checkAndNotifyUpcomingEpisodes(force = false) {
 notifyIconBtn.addEventListener("click", async () => {
   if (!("Notification" in window)) return;
   if (Notification.permission === "denied") {
-    alert("As notificações estão bloqueadas nas definições do navegador para este site.");
+    showToast("As notificações estão bloqueadas nas definições do navegador para este site.", "error");
     return;
   }
   if (Notification.permission === "default") {
@@ -62,7 +62,7 @@ notifyIconBtn.addEventListener("click", async () => {
     }
     return;
   }
-  alert("Notificações já ativas. Vais ser avisado quando uma série da tua watchlist tiver um episódio novo hoje (enquanto tiveres a CineLista aberta no navegador).");
+  showToast("Notificações já ativas. Vais ser avisado quando uma série da tua watchlist tiver um episódio novo hoje.", "success");
 });
 
 logo.addEventListener("click", () => {

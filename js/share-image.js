@@ -79,12 +79,12 @@ async function shareItemCard(item, userRating) {
       a.download = `cinelista-${item.id}.png`;
       a.click();
       URL.revokeObjectURL(url);
-      alert("Imagem descarregada — a partilha direta não é suportada neste navegador.");
+      showToast("Imagem descarregada — a partilha direta não é suportada neste navegador.", "info");
     }
   } catch (err) {
     if (err.name !== "AbortError") {
       console.error(err);
-      alert("Não foi possível gerar a imagem de partilha.");
+      showToast("Não foi possível gerar a imagem de partilha.", "error");
     }
   } finally {
     shareBtn.textContent = originalLabel;

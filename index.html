@@ -30,6 +30,7 @@
      original, por isso a cascata (e o desempate entre regras com a mesma especificidade)
      fica igual a antes de estarem em ficheiros separados. -->
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/toast.css">
 <link rel="stylesheet" href="css/header.css">
 <link rel="stylesheet" href="css/hero.css">
 <link rel="stylesheet" href="css/discover.css">
@@ -434,6 +435,8 @@
     <p><a href="privacidade.html">Política de Privacidade</a></p>
   </footer>
 
+  <div id="toast-container" class="toast-container"></div>
+
   <!-- O consentimento de cookies/anúncios (obrigatório na UE/Reino Unido/Suíça) é gerido pelo
        CMP da própria Google, ativado na conta AdSense — mostra o banner dele automaticamente
        a quem precisa, por isso deixou de fazer sentido ter aqui um banner próprio a mais. -->
@@ -445,6 +448,7 @@
        linhas — mas continuam a ser scripts clássicos (não módulos ES), a correr por esta ordem
        e a partilhar o mesmo scope global, exatamente como antes de estarem em ficheiros separados. -->
   <script src="js/state.js"></script>
+  <script src="js/toast.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/classics.js"></script>
   <script src="js/quiz.js"></script>

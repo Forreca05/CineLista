@@ -343,8 +343,12 @@ async function openModal(id, type) {
         commentRating = 0;
         document.querySelectorAll("#comment-rating-stars .star").forEach((s) => s.classList.remove("filled"));
         loadComments(id, type).then((comments) => renderComments("comments-list", comments));
+        showToast("Comentário publicado.", "success");
       } else {
-        alert(hasValidSupabase() ? "Não foi possível publicar o comentário. Tenta novamente." : "Comentários indisponíveis — configura o Supabase em supabase-config.js.");
+        showToast(
+          hasValidSupabase() ? "Não foi possível publicar o comentário. Tenta novamente." : "Comentários indisponíveis — configura o Supabase em supabase-config.js.",
+          "error"
+        );
       }
     });
 

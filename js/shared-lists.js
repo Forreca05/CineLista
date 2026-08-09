@@ -1,13 +1,13 @@
 // ---------- Listas partilháveis ----------
 async function shareCurrentList() {
   if (!hasValidSupabase()) {
-    alert("Partilha de listas indisponível — configura o Supabase em supabase-config.js.");
+    showToast("Partilha de listas indisponível — configura o Supabase em supabase-config.js.", "error");
     return;
   }
   const data = getCurrentUserData();
   const items = state.listTab === "towatch" ? data.watchlist : data.watched;
   if (!items.length) {
-    alert("A tua lista está vazia — adiciona alguns títulos primeiro.");
+    showToast("A tua lista está vazia — adiciona alguns títulos primeiro.", "error");
     return;
   }
 
@@ -24,14 +24,14 @@ async function shareCurrentList() {
 
   if (error) {
     console.error(error);
-    alert("Não foi possível criar o link de partilha. Tenta novamente.");
+    showToast("Não foi possível criar o link de partilha. Tenta novamente.", "error");
     return;
   }
 
   const url = `${location.origin}${location.pathname}?list=${inserted.id}`;
   try {
     await navigator.clipboard.writeText(url);
-    alert(`Link copiado para a área de transferência:\n${url}`);
+    showToast("Link copiado para a área de transferência.", "success");
   } catch {
     prompt("Copia o link da tua lista partilhada:", url);
   }
