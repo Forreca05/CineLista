@@ -224,17 +224,26 @@
       </div>
       <div id="profile-content" class="hidden">
         <div class="profile-header">
-          <div id="profile-header-avatar" class="avatar avatar-lg profile-header-avatar"></div>
+          <div class="profile-avatar-wrap">
+            <div id="profile-header-avatar" class="avatar avatar-lg profile-header-avatar"></div>
+            <button id="profile-badges-chip" class="profile-badges-chip" type="button" title="Ver conquistas">
+              <span id="profile-badges-chip-count">0</span>
+            </button>
+            <div id="profile-badges-popover" class="profile-badges-popover hidden">
+              <div class="profile-badges-popover-title">Conquistas</div>
+              <div id="profile-badges-popover-list" class="profile-badges-popover-list"></div>
+            </div>
+          </div>
           <div class="profile-header-info">
+            <span class="profile-header-eyebrow">Perfil</span>
             <h2 id="profile-header-name" class="profile-header-name"></h2>
             <p id="profile-header-meta" class="profile-header-meta"></p>
-            <div id="profile-header-badges" class="profile-header-badges"></div>
           </div>
         </div>
 
         <div id="profile-recap-section">
           <h3 class="genres-title">O teu ano em filmes — <span id="profile-recap-year"></span></h3>
-          <div id="profile-recap-cards" class="stats-cards"></div>
+          <div id="profile-recap-cards" class="stats-cards profile-recap-cards"></div>
         </div>
 
         <div id="profile-recs-section" class="row-section hidden">

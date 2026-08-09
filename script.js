@@ -2230,21 +2230,57 @@ function renderProfileView() {
   renderAvatarEl(document.getElementById("profile-header-avatar"), data.avatar, username);
   document.getElementById("profile-header-name").textContent = username;
 
-  const unlockedBadges = BADGES.filter((b) => b.check(data));
   const memberSince = data.createdAt
     ? `Membro desde ${new Date(data.createdAt).toLocaleDateString("pt-PT", { month: "long", year: "numeric" })}`
-    : "";
-  document.getElementById("profile-header-meta").textContent = [memberSince, `${unlockedBadges.length}/${BADGES.length} conquistas`]
-    .filter(Boolean)
-    .join(" · ");
-  document.getElementById("profile-header-badges").innerHTML = unlockedBadges.length
-    ? unlockedBadges.map((b) => `<span class="profile-badge-pill" title="${b.name} — ${b.desc}">${b.icon}</span>`).join("")
-    : `<span class="profile-badge-empty">Ainda sem conquistas — marca o teu primeiro filme/série como visto.</span>`;
+    : "Membro CineLista";
+  document.getElementById("profile-header-meta").textContent = memberSince;
 
+  renderProfileBadgesChip(data);
   renderProfileRecap(data);
   renderProfileDiary(data);
   renderProfileRecommendations(data);
 }
+
+// Selo de conquistas no canto do avatar: em vez de espalhar os ícones pelo cabeçalho, fica um
+// único indicador compacto (contagem) que abre um popover com a lista completa ao clicar —
+// o cabeçalho não cresce (nem quebra em mobile) por muitas conquistas que desbloqueies.
+function renderProfileBadgesChip(data) {
+  const unlockedBadges = BADGES.filter((b) => b.check(data));
+  const chip = document.getElementById("profile-badges-chip");
+  const popover = document.getElementById("profile-badges-popover");
+
+  chip.classList.toggle("has-unlocked", unlockedBadges.length > 0);
+  document.getElementById("profile-badges-chip-count").textContent = unlockedBadges.length;
+  chip.title = `${unlockedBadges.length}/${BADGES.length} conquistas desbloqueadas`;
+
+  document.getElementById("profile-badges-popover-list").innerHTML = BADGES.map((b) => {
+    const unlocked = b.check(data);
+    return `
+      <div class="profile-badges-popover-item ${unlocked ? "unlocked" : ""}">
+        <span class="profile-badges-popover-icon">${b.icon}</span>
+        <div>
+          <div class="profile-badges-popover-name">${b.name}</div>
+          <div class="profile-badges-popover-desc">${b.desc}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  chip.onclick = (e) => {
+    e.stopPropagation();
+    popover.classList.toggle("hidden");
+  };
+}
+
+// Fecha o popover de conquistas ao clicar fora — um único listener para a vida da página,
+// em vez de um por cada renderização do perfil (senão empilhavam-se a cada visita à vista).
+document.addEventListener("click", (e) => {
+  const popover = document.getElementById("profile-badges-popover");
+  const chip = document.getElementById("profile-badges-chip");
+  if (popover && !popover.classList.contains("hidden") && !popover.contains(e.target) && e.target !== chip) {
+    popover.classList.add("hidden");
+  }
+});
 
 function renderProfileRecap(data) {
   const year = new Date().getFullYear();
@@ -2271,18 +2307,22 @@ function renderProfileRecap(data) {
 
   document.getElementById("profile-recap-cards").innerHTML = `
     <div class="stat-card">
+      <span class="stat-card-icon">🎬</span>
       <span class="stat-number">${watchedThisYear.length}</span>
       <span class="stat-label">Vistos em ${year}</span>
     </div>
     <div class="stat-card">
+      <span class="stat-card-icon">⏱️</span>
       <span class="stat-number">${minutes ? Math.round(minutes / 60) + "h" : "0h"}</span>
       <span class="stat-label">Tempo visto</span>
     </div>
     <div class="stat-card">
+      <span class="stat-card-icon">🎭</span>
       <span class="stat-number">${topGenre ? topGenre[0] : "-"}</span>
       <span class="stat-label">Género do ano</span>
     </div>
     <div class="stat-card">
+      <span class="stat-card-icon">⭐</span>
       <span class="stat-number">${topRated ? "★".repeat(topRated.rating) : "-"}</span>
       <span class="stat-label">${topRated ? topRated.title : "Melhor avaliação"}</span>
     </div>
@@ -2295,11 +2335,13 @@ function renderProfileDiary(data) {
     .filter((i) => i.watchedAt || i.lastActivityAt)
     .sort((a, b) => (b.lastActivityAt || b.watchedAt || 0) - (a.lastActivityAt || a.watchedAt || 0));
 
+  container.classList.toggle("has-entries", entries.length > 0);
   if (!entries.length) {
     container.innerHTML = `<div class="empty-state">Ainda não marcaste nada como visto — o teu diário aparece aqui.</div>`;
     return;
   }
 
+  const todayKey = new Date().toISOString().slice(0, 10);
   let currentMonthKey = null;
   let html = "";
   entries.forEach((item) => {
@@ -2317,13 +2359,15 @@ function renderProfileDiary(data) {
         ? `<span class="diary-entry-progress">${item.episodes?.length || 0}/${item.totalEpisodes || "?"} ep.</span>`
         : "";
     const noteHtml = item.note ? `<div class="diary-entry-note">"${item.note}"</div>` : "";
+    const relative = calendarRelativeLabel(todayKey, date.toISOString().slice(0, 10));
     html += `
       <div class="diary-entry" data-id="${item.id}" data-type="${item.type}">
+        <span class="diary-entry-dot"></span>
         <img class="diary-entry-poster" src="${posterUrl(item.poster_path)}" alt="${item.title}" loading="lazy">
         <div class="diary-entry-body">
           <div class="diary-entry-title">${item.title}</div>
           <div class="diary-entry-meta">
-            <span>${date.toLocaleDateString("pt-PT", { day: "2-digit", month: "short" })}</span>
+            <span>${date.toLocaleDateString("pt-PT", { day: "2-digit", month: "short" })} · ${relative}</span>
             ${ratingHtml}
             ${progressHtml}
           </div>
