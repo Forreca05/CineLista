@@ -45,6 +45,8 @@ async function openModal(id, type) {
       episode_runtime: type === "tv" ? (data.episode_run_time && data.episode_run_time[0]) || null : null,
     };
 
+    trackRecentlyViewed(item);
+
     const loggedIn = isLoggedIn();
     const inWatchlist = isInWatchlist(id, type);
 
@@ -434,6 +436,7 @@ async function openPersonModal(personId) {
 function closeModal() {
   modalOverlay.classList.add("hidden");
   modalContent.innerHTML = "";
+  renderRecentlyViewed();
   // Marcar episódios dentro do modal (ex: sair da watchlist ao ver o 1º episódio, passar para
   // "A ver") só mexia nos dados — sem isto, a vista por trás (A Minha Lista, grelha) ficava
   // com o estado antigo até mudares de aba ou recarregares a página.

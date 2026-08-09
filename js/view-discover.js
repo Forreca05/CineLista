@@ -319,6 +319,7 @@ async function loadDiscover() {
   populateGenreFilter();
   populateProviderFilter();
   renderContinueWatching();
+  renderRecentlyViewed();
 
   const filtering = isFiltering();
   hero.classList.toggle("hidden", filtering);
