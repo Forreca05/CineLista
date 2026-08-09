@@ -36,6 +36,7 @@
       <nav class="main-nav">
         <button class="nav-link active" data-view="discover">Descobrir</button>
         <button class="nav-link" data-view="watchlist">A Minha Lista</button>
+        <button class="nav-link" data-view="profile">Perfil</button>
         <button class="nav-link" data-view="extras">Extras</button>
         <button class="nav-link" data-view="stats">Estatísticas</button>
       </nav>
@@ -213,6 +214,36 @@
       <div id="extras-quiz" class="extras-panel hidden">
         <h2 class="view-title">Adivinha o Filme</h2>
         <div id="quiz-container" class="quiz-container"></div>
+      </div>
+    </section>
+
+    <!-- Vista: Perfil -->
+    <section id="view-profile" class="view">
+      <div id="profile-login-required" class="empty-state hidden">
+        Inicia sessão para veres o teu perfil.
+      </div>
+      <div id="profile-content" class="hidden">
+        <div class="profile-header">
+          <div id="profile-header-avatar" class="avatar avatar-lg profile-header-avatar"></div>
+          <div class="profile-header-info">
+            <h2 id="profile-header-name" class="profile-header-name"></h2>
+            <p id="profile-header-meta" class="profile-header-meta"></p>
+            <div id="profile-header-badges" class="profile-header-badges"></div>
+          </div>
+        </div>
+
+        <div id="profile-recap-section">
+          <h3 class="genres-title">O teu ano em filmes — <span id="profile-recap-year"></span></h3>
+          <div id="profile-recap-cards" class="stats-cards"></div>
+        </div>
+
+        <div id="profile-recs-section" class="row-section hidden">
+          <h3 class="row-title">Porque gostaste de "<span id="profile-recs-genre"></span>"</h3>
+          <div id="profile-recs-row" class="row-scroll"></div>
+        </div>
+
+        <h3 class="genres-title">Diário</h3>
+        <div id="profile-diary" class="profile-diary"></div>
       </div>
     </section>
 
