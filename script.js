@@ -1836,10 +1836,9 @@ let calendarUpcomingByDate = new Map(); // "AAAA-MM-DD" -> [{ show, episode, air
 let calendarViewDate = new Date(); // mês atualmente visível na grelha
 let calendarSelectedKey = null; // dia selecionado (para o painel à direita)
 
-// Só interessa mostrar o último episódio já emitido se tiver saído há relativamente pouco
-// tempo — caso contrário, séries antigas encheriam o calendário com uma data qualquer lá do
-// passado sem qualquer relevância para "o que saiu recentemente".
-const CALENDAR_RECENT_DAYS = 14;
+// O calendário dá para navegar até um ano para trás e um ano para a frente — além disso
+// não faz sentido, séries antigas encheriam o calendário com datas sem qualquer relevância.
+const CALENDAR_RANGE_DAYS = 365;
 
 function daysBetween(fromKey, toKey) {
   const from = new Date(`${fromKey}T00:00:00`);
@@ -1895,39 +1894,43 @@ async function renderCalendarView() {
     const details = await Promise.all(shows.map((s) => tmdbFetch(`/tv/${s.id}`).catch(() => null)));
 
     // `next_episode_to_air`/`last_episode_to_air` só dão um episódio de cada — para o calendário
-    // deixar de estar limitado a "só o próximo", vai-se buscar a temporada em exibição inteira,
-    // que normalmente já traz vários episódios futuros com data confirmada.
+    // ter conteúdo num ano inteiro para trás e para a frente, vão-se buscar a temporada anterior,
+    // a atual e a seguinte (a "seguinte" pode ainda nem existir, e tudo bem: falha e ignora-se).
     const currentSeasonNumber = (detail) =>
       detail?.next_episode_to_air?.season_number ??
       detail?.last_episode_to_air?.season_number ??
       detail?.seasons?.filter((s) => s.season_number > 0).slice(-1)[0]?.season_number;
 
+    const seasonFetchPlan = details.map((detail) => {
+      const current = currentSeasonNumber(detail);
+      if (!detail || !current) return [];
+      const known = new Set((detail.seasons || []).filter((s) => s.season_number > 0).map((s) => s.season_number));
+      return [current - 1, current, current + 1].filter((n) => n > 0 && (n === current || known.has(n) || n === current + 1));
+    });
+
     const seasonDetails = await Promise.all(
-      details.map((detail, i) => {
-        const seasonNumber = currentSeasonNumber(detail);
-        if (!detail || !seasonNumber) return null;
-        return tmdbFetch(`/tv/${shows[i].id}/season/${seasonNumber}`).catch(() => null);
-      })
+      seasonFetchPlan.map((seasonNumbers, i) =>
+        Promise.all(seasonNumbers.map((n) => tmdbFetch(`/tv/${shows[i].id}/season/${n}`).catch(() => null)))
+      )
     );
 
     shows.forEach((show, i) => {
-      const seasonEpisodes = seasonDetails[i]?.episodes;
-      if (seasonEpisodes?.length) {
+      const seasonEpisodes = seasonDetails[i].flatMap((season) => season?.episodes || []);
+      if (seasonEpisodes.length) {
         seasonEpisodes.forEach((ep) => {
-          if (!ep.air_date) return;
-          if (ep.air_date >= todayKey) addEntry(show, ep, false);
-          else if (daysBetween(ep.air_date, todayKey) <= CALENDAR_RECENT_DAYS) addEntry(show, ep, true);
+          if (!ep.air_date || Math.abs(daysBetween(todayKey, ep.air_date)) > CALENDAR_RANGE_DAYS) return;
+          addEntry(show, ep, ep.air_date < todayKey);
         });
         return;
       }
 
-      // Falha a ir buscar a temporada (ou a série não tem temporadas numeradas): mantém-se o
+      // Falha a ir buscar as temporadas (ou a série não tem temporadas numeradas): mantém-se o
       // comportamento anterior, só com o próximo/último episódio conhecidos pela TMDb.
       const next = details[i]?.next_episode_to_air;
       if (next?.air_date) addEntry(show, next, false);
 
       const last = details[i]?.last_episode_to_air;
-      if (last?.air_date && last.air_date !== next?.air_date && daysBetween(last.air_date, todayKey) <= CALENDAR_RECENT_DAYS) {
+      if (last?.air_date && last.air_date !== next?.air_date && daysBetween(last.air_date, todayKey) <= CALENDAR_RANGE_DAYS) {
         addEntry(show, last, true);
       }
     });
@@ -1968,6 +1971,13 @@ function renderCalendarMonth() {
   const month = calendarViewDate.getMonth();
 
   label.textContent = calendarViewDate.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
+
+  // Navegação limitada a um ano para trás e um ano para a frente (a partir de hoje).
+  const today = new Date();
+  const minMonth = new Date(today.getFullYear(), today.getMonth() - 12, 1);
+  const maxMonth = new Date(today.getFullYear(), today.getMonth() + 12, 1);
+  document.getElementById("calendar-prev-btn").disabled = new Date(year, month - 1, 1) < minMonth;
+  document.getElementById("calendar-next-btn").disabled = new Date(year, month + 1, 1) > maxMonth;
 
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7; // semana a começar na 2ª feira
   const daysInMonth = new Date(year, month + 1, 0).getDate();

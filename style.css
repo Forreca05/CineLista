@@ -1858,6 +1858,11 @@ footer p {
   opacity: 1;
 }
 
+.calendar-nav .icon-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
 .calendar-month-label {
   font-family: var(--font-display);
   font-weight: 600;
