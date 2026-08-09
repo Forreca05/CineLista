@@ -60,6 +60,8 @@ Os comentários e as listas partilháveis precisam de uma base de dados partilha
 
 Não precisas de Build Command, Output Directory, nem mais nenhuma variável — a key fica só no servidor, nunca no código enviado ao browser.
 
+O `vercel.json` só define cabeçalhos de segurança de resposta (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) — não mexe em build nem routing, por isso não é preciso nada extra por causa dele.
+
 ## Estrutura do projeto
 
 ```
