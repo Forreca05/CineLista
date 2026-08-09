@@ -25,9 +25,19 @@
   margin-bottom: 0.8rem;
 }
 
+/* .icon-btn por omissão é pensado para ficar em cima de um poster (círculo escuro fixo,
+   translúcido) — aqui está sobre um cartão normal, por isso segue antes o tema da página,
+   como os outros ícones do cabeçalho. */
 .calendar-nav .icon-btn {
   position: static;
   opacity: 1;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.calendar-nav .icon-btn:hover:not(:disabled) {
+  border-color: var(--green);
 }
 
 .calendar-nav .icon-btn:disabled {
