@@ -1,0 +1,140 @@
+/* Próximo episódio / temporadas */
+.next-episode-banner {
+  background: var(--card);
+  border-left: 3px solid var(--green);
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-bottom: 1rem;
+}
+
+.season-block {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 0.6rem;
+  overflow: hidden;
+}
+
+.season-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.7rem 0.6rem 1rem;
+  background: var(--card);
+}
+
+.season-toggle {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-align: left;
+  padding: 0.2rem 0;
+}
+
+.season-check-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.season-check-btn:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.season-check-btn.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #04150a;
+}
+
+.season-progress {
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  font-weight: 400;
+  font-size: 0.78rem;
+}
+
+.season-episodes {
+  padding: 0.6rem 1rem 1rem;
+}
+
+.episode-row {
+  display: grid;
+  grid-template-columns: auto 40px 1fr auto auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 600px) {
+  .episode-row {
+    grid-template-columns: auto 40px 1fr;
+    row-gap: 0.35rem;
+  }
+  .episode-date {
+    grid-column: 3;
+  }
+  .episode-rating-stars {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+.episode-rating-stars {
+  gap: 0.1rem;
+}
+
+.episode-rating-stars .star {
+  font-size: 0.95rem;
+}
+
+.episode-row:first-of-type {
+  border-top: none;
+}
+
+.episode-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.episode-number {
+  font-family: var(--font-mono);
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+.episode-name {
+  color: var(--text);
+}
+
+.episode-date {
+  font-family: var(--font-mono);
+  color: var(--text-dimmer);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+

@@ -1,0 +1,163 @@
+/* Estatísticas */
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.4rem 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.stat-number {
+  font-family: var(--font-mono);
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--green);
+  overflow-wrap: break-word;
+}
+
+.stat-label {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Único valor de texto (não numérico) entre os cartões de estatísticas — nomes de género
+   compridos partiam-se de forma estranha ao mesmo tamanho fixo usado pelos números; em vez de
+   encolher a fonte (ficava inconsistente com os outros cartões), dá-se-lhe o dobro da largura. */
+.stat-card:has(#stat-favorite-genre) {
+  grid-column: span 2;
+}
+
+/* Cada gráfico da vista Estatísticas vive dentro de um "painel" cartão — antes disto os
+   títulos e as barras flutuavam diretamente sobre o fundo da página, sem separação nenhuma
+   entre secções (a barra da última linha encostava ao título seguinte). */
+.stats-panel {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.4rem 1.6rem 1.6rem;
+  margin-bottom: 1.4rem;
+}
+
+.stats-panel .badges-grid {
+  margin-bottom: 0;
+}
+
+.genres-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 1.1rem;
+}
+
+.genre-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.genre-row {
+  display: grid;
+  grid-template-columns: 130px 1fr 32px;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.3rem;
+  margin: 0 -0.3rem;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.genre-row:hover {
+  background: var(--card-hover);
+}
+
+.genre-name {
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.genre-bar-track {
+  background: var(--bg);
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.genre-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.genre-count {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+}
+
+footer {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-dimmer);
+  font-size: 0.85rem;
+}
+
+footer p {
+  margin-bottom: 0.4rem;
+}
+
+.ad-slot {
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 1.2rem;
+  text-align: center;
+  color: var(--text-dimmer);
+  font-size: 0.8rem;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 1220px) {
+  .main-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .header-content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .header-right {
+    justify-content: space-between;
+  }
+  #search-input {
+    min-width: 0;
+    flex: 1;
+  }
+  .genre-row {
+    grid-template-columns: 90px 1fr 30px;
+  }
+  .hero-title {
+    font-size: 2rem;
+  }
+}
+

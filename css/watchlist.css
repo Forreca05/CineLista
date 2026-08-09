@@ -1,0 +1,68 @@
+/* Watchlist toolbar / partilha */
+.watchlist-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.watchlist-toolbar .sub-tabs {
+  margin-bottom: 0;
+}
+
+.category-filter {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.category-btn {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.category-btn:hover {
+  border-color: var(--green);
+}
+
+.category-btn.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #04150a;
+}
+
+#share-list-btn {
+  width: auto;
+}
+
+/* Listas curadas */
+.curated-list-section {
+  margin-bottom: 2.2rem;
+}
+
+.curated-list-header {
+  margin-bottom: 0.9rem;
+}
+
+.curated-list-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.curated-list-desc {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  margin-top: 0.2rem;
+}
+

@@ -1,0 +1,304 @@
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 100;
+}
+
+.modal {
+  background: var(--bg-alt);
+  max-width: 800px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 8px;
+  position: relative;
+  border: 1px solid var(--border);
+}
+
+.modal-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 1rem;
+  background: rgba(0, 0, 0, 0.5);
+  border: none;
+  color: var(--text);
+  font-size: 1.6rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.modal-close:focus-visible,
+.icon-btn:focus-visible,
+.icon-header-btn:focus-visible,
+.nav-link:focus-visible,
+.tab-btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.modal-backdrop {
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+}
+
+.modal-body {
+  padding: 1.5rem 2rem 2rem;
+}
+
+.modal-body h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 0.3rem;
+}
+
+.modal-tagline {
+  color: var(--text-dim);
+  font-style: italic;
+  margin-bottom: 1rem;
+}
+
+.modal-meta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.genre-pill {
+  background: var(--card-hover);
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+}
+
+.modal-overview {
+  line-height: 1.6;
+  color: var(--text-dim);
+  margin-bottom: 1.3rem;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--card);
+  border-radius: 6px;
+  margin-bottom: 1.3rem;
+}
+
+.modal-action-btn {
+  padding: 0.5rem 0.9rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.modal-action-btn.active {
+  background: var(--green);
+  color: #1A1200;
+  border-color: var(--green);
+}
+
+.rating-stars {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.rating-stars .star {
+  cursor: pointer;
+  font-size: 1.3rem;
+  color: var(--border);
+}
+
+.rating-stars .star.filled {
+  color: var(--orange);
+}
+
+.modal-login-hint {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.trailer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 4px;
+  background: var(--green);
+  color: #1A1200;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.modal-section-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 1.6rem 0 0.9rem;
+}
+
+.cast-row {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.cast-member {
+  flex: 0 0 90px;
+  text-align: center;
+}
+
+.cast-photo {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--card);
+  margin-bottom: 0.4rem;
+}
+
+.cast-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.cast-character {
+  font-size: 0.73rem;
+  color: var(--text-dim);
+}
+
+.similar-row {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.similar-row .card {
+  flex: 0 0 130px;
+}
+
+.cast-member {
+  cursor: pointer;
+}
+
+.cast-member:hover .cast-name {
+  color: var(--green);
+}
+
+/* Onde assistir */
+.providers-row {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.provider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.provider-group-label {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.provider-logos {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.provider-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.providers-empty {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+/* Nota pessoal */
+.note-field {
+  width: 100%;
+  margin-top: 0.8rem;
+}
+
+.note-field textarea {
+  width: 100%;
+  min-height: 70px;
+  padding: 0.6rem 0.8rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  resize: vertical;
+  outline: none;
+}
+
+.note-field textarea:focus {
+  border-color: var(--green);
+}
+
+.note-save-btn {
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 4px;
+  border: none;
+  background: var(--green);
+  color: #1A1200;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.card-note {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-top: 0.3rem;
+  font-style: italic;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-progress {
+  font-size: 0.72rem;
+  color: var(--orange);
+  margin-top: 0.3rem;
+  font-weight: 600;
+}
+
