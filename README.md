@@ -66,8 +66,10 @@ O `vercel.json` só define cabeçalhos de segurança de resposta (`X-Content-Typ
 
 ```
 index.html                  Estrutura principal do site
-style.css                   Estilos
-script.js                   Toda a lógica (TMDb via proxy, contas, watchlist, estatísticas, comentários, player)
+css/                        Estilos, divididos por assunto (base, header, hero, cartões, modal, cada vista...)
+js/                         Toda a lógica, dividida por assunto (TMDb via proxy, contas, watchlist,
+                             estatísticas, comentários, player...) — scripts clássicos carregados por
+                             ordem fixa em index.html, não módulos ES; ver o comentário lá para o porquê
 api/tmdb.js                 Serverless function: recebe pedidos do frontend, junta a API key, chama a TMDb
 api/status.js               Serverless function: diz ao frontend se a key está configurada (sem a revelar)
 api/_tmdbProxy.js           Lógica partilhada entre api/tmdb.js e o dev-server.js local
