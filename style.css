@@ -16,6 +16,25 @@
   --font-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
+/* Tema claro — "foyer de cinema" de dia: papel creme em vez de sala escura, com os mesmos
+   acentos (velvet/marquee/stub) aprofundados o suficiente para continuarem legíveis em fundo
+   claro (tanto como texto sobre o papel, como sob o texto quase-preto dos botões). O tema
+   aplica-se via [data-theme] em vez de só prefers-color-scheme porque há um botão para o
+   utilizador escolher — o script inline no <head> decide o valor inicial (guardado ou SO). */
+:root[data-theme="light"] {
+  --bg: #F6F2E9;
+  --bg-alt: #EDE6D4;
+  --card: #FFFFFF;
+  --card-hover: #F1EAD9;
+  --text: #221C13;
+  --text-dim: #6B6255;
+  --text-dimmer: #857A65;
+  --orange: #C4202D;
+  --green: #8A6400;
+  --blue: #146D96;
+  --border: #E0D8C3;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -331,7 +350,8 @@ header {
 #logout-btn,
 #export-data-btn,
 #import-data-btn,
-#edit-profile-btn {
+#edit-profile-btn,
+#view-profile-btn {
   background: transparent;
   border: none;
   color: var(--text-dim);
@@ -349,6 +369,17 @@ header {
 #export-data-btn:hover,
 #import-data-btn:hover,
 #edit-profile-btn:hover {
+  color: var(--green);
+}
+
+/* Destaque a mais neste — é o atalho para a página de Perfil, o principal motivo para abrir
+   o menu, ao contrário das restantes ações mais administrativas. */
+#view-profile-btn {
+  color: var(--text);
+  font-weight: 700;
+}
+
+#view-profile-btn:hover {
   color: var(--green);
 }
 

@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0B0E14">
+<script>
+  // Aplica o tema guardado antes do resto da página pintar, para não haver um "flash" a escuro
+  // seguido de claro (ou vice-versa) logo a seguir a abrir a app.
+  (function () {
+    var saved = localStorage.getItem("cinelista_theme");
+    var theme = saved || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
 <meta name="description" content="Descobre filmes e séries populares, cria a tua watchlist, avalia o que vês e acompanha as tuas estatísticas de visualização — grátis, com dados da TMDb.">
 <title>CineLista - Descobre, Regista e Avalia Filmes e Séries</title>
 
@@ -50,6 +59,7 @@
         </div>
 
         <div class="account-area">
+          <button id="theme-toggle-btn" class="icon-header-btn" title="Mudar para tema claro" type="button">🌙</button>
           <button id="notify-icon-btn" class="icon-header-btn hidden" title="Ativar notificações de novos episódios" type="button">🔔</button>
           <button id="calendar-icon-btn" class="icon-header-btn hidden" title="Calendário de estreias" type="button">📅</button>
           <button id="auth-btn" class="btn-outline">Entrar</button>
@@ -57,6 +67,7 @@
             <button id="user-avatar" class="avatar"></button>
             <div id="user-dropdown" class="user-dropdown hidden">
               <span id="user-name-label" class="user-name-label"></span>
+              <button id="view-profile-btn">O meu perfil</button>
               <button id="edit-profile-btn">Editar perfil</button>
               <button id="export-data-btn">Exportar dados</button>
               <button id="import-data-btn">Importar dados</button>
