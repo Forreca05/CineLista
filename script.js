@@ -1056,8 +1056,15 @@ importFileInput.addEventListener("change", async () => {
 });
 
 // ---------- Navegação entre vistas ----------
+// Guarda-se a última vista visitada para o reload voltar a ela, em vez de saltar sempre para
+// o Descobrir — "shared" fica de fora de propósito (é ativada diretamente por loadSharedListFromUrl
+// a partir de um link com ?list=, nunca por showView, por isso nunca aqui chega a ser gravada).
+const LAST_VIEW_KEY = "cinelista_last_view";
+const RESTORABLE_VIEWS = ["discover", "watchlist", "extras", "stats", "profile", "calendar"];
+
 function showView(viewName) {
   state.view = viewName;
+  localStorage.setItem(LAST_VIEW_KEY, viewName);
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.getElementById(`view-${viewName}`).classList.add("active");
 
@@ -1508,32 +1515,94 @@ function renderContinueWatching() {
   });
 }
 
+// O hero deixou de mostrar sempre o mesmo destaque parado: agora roda entre os primeiros
+// resultados com backdrop do endpoint, como um pequeno carrossel — troca sozinho de tempos a
+// tempos, para/retoma ao passar o rato, e também dá para navegar manualmente pelos pontinhos.
+const HERO_ROTATE_MS = 7000;
+const HERO_SLIDE_COUNT = 5;
+let heroSlides = [];
+let heroSlideIndex = 0;
+let heroRotationTimer = null;
+
 async function renderHero(endpoint, params = {}) {
+  clearInterval(heroRotationTimer);
   try {
     const type = apiType();
     const data = await tmdbFetch(endpoint, params);
-    const item = (data.results || []).find((r) => r.backdrop_path);
-    if (!item) {
+    const items = (data.results || []).filter((r) => r.backdrop_path).slice(0, HERO_SLIDE_COUNT);
+    if (!items.length) {
+      heroSlides = [];
       hero.classList.add("hidden");
       return;
     }
-    const heroItem = itemFromApiResult(item, type);
+    heroSlides = items.map((raw) => ({ raw, item: itemFromApiResult(raw, type) }));
+    renderHeroDots();
+    showHeroSlide(0, { instant: true });
+    hero.classList.remove("hidden");
+    startHeroRotation();
+  } catch (err) {
+    hero.classList.add("hidden");
+    console.error(err);
+  }
+}
+
+function renderHeroDots() {
+  const dots = document.getElementById("hero-dots");
+  if (heroSlides.length < 2) {
+    dots.innerHTML = "";
+    return;
+  }
+  dots.innerHTML = heroSlides
+    .map((_, i) => `<button class="hero-dot" type="button" aria-label="Destaque ${i + 1}"></button>`)
+    .join("");
+  dots.querySelectorAll(".hero-dot").forEach((dot, i) => {
+    dot.addEventListener("click", () => {
+      showHeroSlide(i);
+      startHeroRotation(); // escolher um manualmente reinicia a contagem para o próximo
+    });
+  });
+}
+
+function startHeroRotation() {
+  clearInterval(heroRotationTimer);
+  if (heroSlides.length < 2) return;
+  heroRotationTimer = setInterval(() => {
+    showHeroSlide((heroSlideIndex + 1) % heroSlides.length);
+  }, HERO_ROTATE_MS);
+}
+
+function showHeroSlide(index, { instant = false } = {}) {
+  heroSlideIndex = index;
+  const { raw, item: heroItem } = heroSlides[index];
+  const type = apiType();
+
+  const applySlide = () => {
     hero.dataset.id = heroItem.id;
-    heroBackdrop.src = `${TMDB_BACKDROP_URL}${item.backdrop_path}`;
+    heroBackdrop.src = `${TMDB_BACKDROP_URL}${raw.backdrop_path}`;
     heroTitle.textContent = heroItem.title;
-    heroOverview.textContent = item.overview || "";
+    heroOverview.textContent = raw.overview || "";
     heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, type) ? "✓ Na watchlist" : "+ Watchlist";
     heroDetailsBtn.onclick = () => openModal(heroItem.id, type);
     heroWatchlistBtn.onclick = () => {
       toggleWatchlist(heroItem);
       heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, type) ? "✓ Na watchlist" : "+ Watchlist";
     };
-    hero.classList.remove("hidden");
-  } catch (err) {
-    hero.classList.add("hidden");
-    console.error(err);
+    document.querySelectorAll("#hero-dots .hero-dot").forEach((d, i) => d.classList.toggle("active", i === index));
+  };
+
+  if (instant) {
+    applySlide();
+    return;
   }
+  hero.classList.add("is-transitioning");
+  setTimeout(() => {
+    applySlide();
+    hero.classList.remove("is-transitioning");
+  }, 350);
 }
+
+hero.addEventListener("mouseenter", () => clearInterval(heroRotationTimer));
+hero.addEventListener("mouseleave", startHeroRotation);
 
 async function renderRow(title, endpoint, params = {}, overrideType) {
   const section = document.createElement("div");
@@ -2934,7 +3003,16 @@ async function init() {
   refreshAuthUI();
   await checkApiConfigured();
   await loadGenres();
-  loadDiscover();
+
+  // Volta à página onde a pessoa estava antes de recarregar; loadSharedListFromUrl() corre a
+  // seguir e tem sempre prioridade se o URL trouxer um link de lista partilhada (?list=...).
+  const lastView = localStorage.getItem(LAST_VIEW_KEY);
+  if (lastView && lastView !== "discover" && RESTORABLE_VIEWS.includes(lastView)) {
+    showView(lastView);
+  } else {
+    loadDiscover();
+  }
+
   await loadSharedListFromUrl();
   checkAndNotifyUpcomingEpisodes();
 

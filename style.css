@@ -451,6 +451,14 @@ main {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: opacity 0.35s ease;
+}
+
+/* O hero roda sozinho entre vários destaques (ver renderHero/showHeroSlide em script.js) —
+   ao trocar de slide, a imagem e o texto desvanecem em conjunto em vez de trocar de repente. */
+.hero.is-transitioning .hero-backdrop,
+.hero.is-transitioning .hero-info {
+  opacity: 0;
 }
 
 .hero-gradient {
@@ -470,6 +478,7 @@ main {
   justify-content: flex-end;
   padding: 2.5rem;
   gap: 0.6rem;
+  transition: opacity 0.35s ease;
 }
 
 /* O hero é sempre um fotograma escurecido por um scrim fixo (.hero-gradient, ver acima) —
@@ -527,6 +536,31 @@ main {
 .hero-actions .btn-outline:hover {
   background: #F2B705;
   color: #1A1200;
+}
+
+.hero-dots {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+
+.hero-dot {
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  border: none;
+  padding: 0;
+  background: rgba(243, 238, 225, 0.3);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.hero-dot:hover {
+  background: rgba(243, 238, 225, 0.55);
+}
+
+.hero-dot.active {
+  background: #F2B705;
 }
 
 /* Filtros */
