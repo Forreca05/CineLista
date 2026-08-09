@@ -1167,6 +1167,27 @@ function isEpisodeWatched(id, type, season, episode) {
   return getWatchedEpisodes(id, type).includes(episodeKey(season, episode));
 }
 
+function getEpisodeRating(id, type, season, episode) {
+  if (!isLoggedIn()) return 0;
+  const entry = getCurrentUserData().watched.find((i) => i.id === id && i.type === type);
+  return entry?.episodeRatings?.[episodeKey(season, episode)] || 0;
+}
+
+// Avaliar um episódio implica tê-lo visto — se ainda não estava marcado, marca-o também,
+// tal como avaliar a série inteira (estrelas no topo do modal) a dá como totalmente vista.
+function setEpisodeRating(item, season, episode, rating) {
+  if (!isLoggedIn()) return openAuthModal("login");
+  const key = episodeKey(season, episode);
+  updateUserData((user) => {
+    const entry = ensureWatchedEntry(user, item);
+    delete entry.watchedUpTo;
+    entry.lastActivityAt = Date.now();
+    if (!entry.episodeRatings) entry.episodeRatings = {};
+    entry.episodeRatings[key] = rating;
+    if (!entry.episodes.includes(key)) entry.episodes.push(key);
+  });
+}
+
 function ensureWatchedEntry(user, item) {
   let entry = user.watched.find((i) => i.id === item.id && i.type === item.type);
   if (!entry) {
@@ -1181,6 +1202,15 @@ function ensureWatchedEntry(user, item) {
   return entry;
 }
 
+// Uma série só deve aparecer em "A ver" depois de pelo menos 1 episódio marcado como visto —
+// se a entrada acabar sem episódios (ex.: marcou e desmarcou logo a seguir), não faz sentido
+// mantê-la em "watched" só por ter sido tocada.
+function dropWatchedEntryIfEmpty(user, item) {
+  if (item.type !== "tv") return;
+  const idx = user.watched.findIndex((i) => i.id === item.id && i.type === item.type);
+  if (idx >= 0 && user.watched[idx].episodes?.length === 0) user.watched.splice(idx, 1);
+}
+
 function toggleEpisodeWatched(item, season, episode) {
   if (!isLoggedIn()) return openAuthModal("login");
   const key = episodeKey(season, episode);
@@ -1191,6 +1221,7 @@ function toggleEpisodeWatched(item, season, episode) {
     const idx = entry.episodes.indexOf(key);
     if (idx >= 0) entry.episodes.splice(idx, 1);
     else entry.episodes.push(key);
+    dropWatchedEntryIfEmpty(user, item);
   });
 }
 
@@ -1206,6 +1237,7 @@ function setSeasonWatched(item, season, episodeNumbers, watched) {
       if (watched && idx === -1) entry.episodes.push(key);
       else if (!watched && idx >= 0) entry.episodes.splice(idx, 1);
     });
+    dropWatchedEntryIfEmpty(user, item);
   });
 }
 
@@ -1861,7 +1893,36 @@ async function renderCalendarView() {
 
   try {
     const details = await Promise.all(shows.map((s) => tmdbFetch(`/tv/${s.id}`).catch(() => null)));
+
+    // `next_episode_to_air`/`last_episode_to_air` só dão um episódio de cada — para o calendário
+    // deixar de estar limitado a "só o próximo", vai-se buscar a temporada em exibição inteira,
+    // que normalmente já traz vários episódios futuros com data confirmada.
+    const currentSeasonNumber = (detail) =>
+      detail?.next_episode_to_air?.season_number ??
+      detail?.last_episode_to_air?.season_number ??
+      detail?.seasons?.filter((s) => s.season_number > 0).slice(-1)[0]?.season_number;
+
+    const seasonDetails = await Promise.all(
+      details.map((detail, i) => {
+        const seasonNumber = currentSeasonNumber(detail);
+        if (!detail || !seasonNumber) return null;
+        return tmdbFetch(`/tv/${shows[i].id}/season/${seasonNumber}`).catch(() => null);
+      })
+    );
+
     shows.forEach((show, i) => {
+      const seasonEpisodes = seasonDetails[i]?.episodes;
+      if (seasonEpisodes?.length) {
+        seasonEpisodes.forEach((ep) => {
+          if (!ep.air_date) return;
+          if (ep.air_date >= todayKey) addEntry(show, ep, false);
+          else if (daysBetween(ep.air_date, todayKey) <= CALENDAR_RECENT_DAYS) addEntry(show, ep, true);
+        });
+        return;
+      }
+
+      // Falha a ir buscar a temporada (ou a série não tem temporadas numeradas): mantém-se o
+      // comportamento anterior, só com o próximo/último episódio conhecidos pela TMDb.
       const next = details[i]?.next_episode_to_air;
       if (next?.air_date) addEntry(show, next, false);
 
@@ -2401,6 +2462,13 @@ async function openModal(id, type) {
                 <span class="episode-number">E${ep.episode_number}</span>
                 <span class="episode-name">${ep.name || ""}</span>
                 <span class="episode-date">${ep.air_date ? new Date(ep.air_date).toLocaleDateString("pt-PT") : ""}</span>
+                ${
+                  loggedIn
+                    ? `<div class="rating-stars episode-rating-stars" data-season="${seasonNum}" data-episode="${ep.episode_number}">${renderStarsHtml(
+                        getEpisodeRating(id, type, seasonNum, ep.episode_number)
+                      )}</div>`
+                    : ""
+                }
               </label>
             `
             )
@@ -2412,6 +2480,26 @@ async function openModal(id, type) {
                 modalDirty = true;
                 toggleEpisodeWatched(item, Number(cb.dataset.season), Number(cb.dataset.episode));
                 updateSeasonProgressUI();
+              });
+            });
+
+            episodesContainer.querySelectorAll(".episode-rating-stars").forEach((starsEl) => {
+              const epSeason = Number(starsEl.dataset.season);
+              const epNumber = Number(starsEl.dataset.episode);
+              starsEl.querySelectorAll(".star").forEach((star) => {
+                star.addEventListener("click", (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const value = Number(star.dataset.star);
+                  modalDirty = true;
+                  setEpisodeRating(item, epSeason, epNumber, value);
+                  starsEl.querySelectorAll(".star").forEach((s) => s.classList.toggle("filled", Number(s.dataset.star) <= value));
+                  const cb = episodesContainer.querySelector(
+                    `.episode-checkbox[data-season="${epSeason}"][data-episode="${epNumber}"]`
+                  );
+                  if (cb) cb.checked = true;
+                  updateSeasonProgressUI();
+                });
               });
             });
           }

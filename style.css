@@ -1767,13 +1767,35 @@ footer p {
 
 .episode-row {
   display: grid;
-  grid-template-columns: auto 40px 1fr auto;
+  grid-template-columns: auto 40px 1fr auto auto;
   align-items: center;
   gap: 0.7rem;
   padding: 0.5rem 0;
   border-top: 1px solid var(--border);
   cursor: pointer;
   font-size: 0.82rem;
+}
+
+@media (max-width: 600px) {
+  .episode-row {
+    grid-template-columns: auto 40px 1fr;
+    row-gap: 0.35rem;
+  }
+  .episode-date {
+    grid-column: 3;
+  }
+  .episode-rating-stars {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+.episode-rating-stars {
+  gap: 0.1rem;
+}
+
+.episode-rating-stars .star {
+  font-size: 0.95rem;
 }
 
 .episode-row:first-of-type {
