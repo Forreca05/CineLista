@@ -472,8 +472,12 @@ main {
   gap: 0.6rem;
 }
 
+/* O hero é sempre um fotograma escurecido por um scrim fixo (.hero-gradient, ver acima) —
+   isso não muda com o tema da página, por isso o texto por cima também fica sempre fixo nos
+   tons "de sala escura", em vez de var(--text)/var(--green): no tema claro esses tokens ficam
+   escuros para se lerem bem no papel creme, e ficavam ilegíveis sobre este scrim escuro. */
 .hero-tag {
-  color: var(--green);
+  color: #F2B705;
   font-family: var(--font-body);
   font-weight: 800;
   font-size: 0.75rem;
@@ -482,6 +486,7 @@ main {
 }
 
 .hero-title {
+  color: #F3EEE1;
   font-family: var(--font-display);
   font-style: italic;
   font-size: 2.6rem;
@@ -490,7 +495,7 @@ main {
 }
 
 .hero-overview {
-  color: var(--text-dim);
+  color: #C7CCDA;
   font-size: 0.92rem;
   line-height: 1.55;
   display: -webkit-box;
@@ -507,6 +512,21 @@ main {
 
 .hero-btn {
   width: auto;
+}
+
+.hero-actions .btn-primary {
+  background: #F2B705;
+  color: #1A1200;
+}
+
+.hero-actions .btn-outline {
+  border-color: #F2B705;
+  color: #F2B705;
+}
+
+.hero-actions .btn-outline:hover {
+  background: #F2B705;
+  color: #1A1200;
 }
 
 /* Filtros */
