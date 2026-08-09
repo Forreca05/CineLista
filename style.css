@@ -1896,8 +1896,44 @@ footer p {
   background: var(--orange);
 }
 
+.calendar-day-dot.is-aired {
+  background: var(--text-dim);
+}
+
 .calendar-day-cell.is-selected .calendar-day-dot {
   background: #1a1200;
+}
+
+.calendar-day-badge {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--orange);
+  color: #1a1200;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 14px;
+}
+
+.calendar-day-badge.is-aired {
+  background: var(--text-dim);
+  color: var(--bg);
+}
+
+.calendar-day-cell.is-selected .calendar-day-badge {
+  background: #1a1200;
+  color: var(--green);
+}
+
+.calendar-summary {
+  background: var(--card);
+  border-left: 3px solid var(--orange);
+  border-radius: 6px;
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
+  color: var(--text);
+  margin-bottom: 1rem;
 }
 
 .calendar-day-panel {
@@ -1958,4 +1994,23 @@ footer p {
   color: var(--text-dim);
   font-size: 0.78rem;
   margin-top: 0.15rem;
+}
+
+.calendar-item-tag {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  font-family: var(--font-mono);
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+}
+
+.calendar-item-tag.is-upcoming {
+  background: rgba(226, 55, 68, 0.15);
+  color: var(--orange);
+}
+
+.calendar-item-tag.is-aired {
+  background: var(--card-hover);
+  color: var(--text-dim);
 }

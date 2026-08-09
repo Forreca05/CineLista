@@ -1800,13 +1800,34 @@ function getTrackedTvShows() {
 
 // Estado do calendário: guarda-se fora da função porque a grelha (mudar de mês, escolher um
 // dia) não deve obrigar a voltar a pedir tudo à TMDb — só o carregamento inicial precisa disso.
-let calendarUpcomingByDate = new Map(); // "AAAA-MM-DD" -> [{ show, next }]
+let calendarUpcomingByDate = new Map(); // "AAAA-MM-DD" -> [{ show, episode, aired }]
 let calendarViewDate = new Date(); // mês atualmente visível na grelha
 let calendarSelectedKey = null; // dia selecionado (para o painel à direita)
+
+// Só interessa mostrar o último episódio já emitido se tiver saído há relativamente pouco
+// tempo — caso contrário, séries antigas encheriam o calendário com uma data qualquer lá do
+// passado sem qualquer relevância para "o que saiu recentemente".
+const CALENDAR_RECENT_DAYS = 14;
+
+function daysBetween(fromKey, toKey) {
+  const from = new Date(`${fromKey}T00:00:00`);
+  const to = new Date(`${toKey}T00:00:00`);
+  return Math.round((to - from) / 86400000);
+}
+
+function calendarRelativeLabel(todayKey, airDateKey) {
+  const diff = daysBetween(todayKey, airDateKey);
+  if (diff === 0) return "hoje";
+  if (diff === 1) return "amanhã";
+  if (diff === -1) return "ontem";
+  if (diff > 1) return `daqui a ${diff} dias`;
+  return `há ${Math.abs(diff)} dias`;
+}
 
 async function renderCalendarView() {
   const loginRequired = document.getElementById("calendar-login-required");
   const content = document.getElementById("calendar-content");
+  const summary = document.getElementById("calendar-summary");
 
   if (!isLoggedIn()) {
     loginRequired.classList.remove("hidden");
@@ -1815,6 +1836,7 @@ async function renderCalendarView() {
   }
   loginRequired.classList.add("hidden");
   content.classList.remove("hidden");
+  summary.classList.add("hidden");
   document.getElementById("calendar-grid").innerHTML = `<div class="loading">A carregar...</div>`;
   document.getElementById("calendar-day-list").innerHTML = "";
 
@@ -1831,15 +1853,39 @@ async function renderCalendarView() {
     return;
   }
 
+  const addEntry = (show, episode, aired) => {
+    const list = calendarUpcomingByDate.get(episode.air_date) || [];
+    list.push({ show, episode, aired });
+    calendarUpcomingByDate.set(episode.air_date, list);
+  };
+
   try {
     const details = await Promise.all(shows.map((s) => tmdbFetch(`/tv/${s.id}`).catch(() => null)));
     shows.forEach((show, i) => {
       const next = details[i]?.next_episode_to_air;
-      if (!next?.air_date) return;
-      const list = calendarUpcomingByDate.get(next.air_date) || [];
-      list.push({ show, next });
-      calendarUpcomingByDate.set(next.air_date, list);
+      if (next?.air_date) addEntry(show, next, false);
+
+      const last = details[i]?.last_episode_to_air;
+      if (last?.air_date && last.air_date !== next?.air_date && daysBetween(last.air_date, todayKey) <= CALENDAR_RECENT_DAYS) {
+        addEntry(show, last, true);
+      }
     });
+
+    // Resumo no topo: quantos dias faltam para a próxima estreia (entre as séries seguidas).
+    const nextDates = [...calendarUpcomingByDate.entries()]
+      .filter(([key, entries]) => key >= todayKey && entries.some((e) => !e.aired))
+      .sort(([a], [b]) => (a < b ? -1 : 1));
+    if (nextDates.length) {
+      const [nextKey, nextEntries] = nextDates[0];
+      const upcoming = nextEntries.filter((e) => !e.aired);
+      const label = calendarRelativeLabel(todayKey, nextKey);
+      const names = upcoming.map((e) => e.show.title).join(", ");
+      summary.textContent =
+        upcoming.length > 1
+          ? `Próximas estreias ${label} (${nextKey.split("-").reverse().join("/")}): ${names}`
+          : `Próxima estreia ${label} (${nextKey.split("-").reverse().join("/")}): ${names} — T${upcoming[0].episode.season_number}E${upcoming[0].episode.episode_number}`;
+      summary.classList.remove("hidden");
+    }
 
     // Por omissão, seleciona o dia com estreia mais próximo (hoje ou o primeiro depois de hoje);
     // se não houver nenhuma estreia futura, mostra na mesma o mês/dia de hoje.
@@ -1872,14 +1918,23 @@ function renderCalendarMonth() {
   }
   for (let day = 1; day <= daysInMonth; day++) {
     const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const hasEpisodes = calendarUpcomingByDate.has(key);
+    const entries = calendarUpcomingByDate.get(key) || [];
+    const hasAired = entries.some((e) => e.aired);
+    const hasUpcoming = entries.some((e) => !e.aired);
+
+    let marker = "";
+    if (entries.length > 1) {
+      marker = `<span class="calendar-day-badge${hasUpcoming ? "" : " is-aired"}">${entries.length}</span>`;
+    } else if (entries.length === 1) {
+      marker = `<span class="calendar-day-dot${hasAired && !hasUpcoming ? " is-aired" : ""}"></span>`;
+    }
 
     const cell = document.createElement("button");
     cell.type = "button";
     cell.className = "calendar-day-cell";
     if (key === todayKey) cell.classList.add("is-today");
     if (key === calendarSelectedKey) cell.classList.add("is-selected");
-    cell.innerHTML = `<span>${day}</span>${hasEpisodes ? `<span class="calendar-day-dot"></span>` : ""}`;
+    cell.innerHTML = `<span>${day}</span>${marker}`;
     cell.addEventListener("click", () => {
       calendarSelectedKey = key;
       renderCalendarMonth();
@@ -1906,18 +1961,23 @@ function renderCalendarDayPanel() {
     list.innerHTML = `<div class="empty-state">Sem episódios a estrear neste dia.</div>`;
     return;
   }
+  const todayKey = new Date().toISOString().slice(0, 10);
   list.innerHTML = entries
-    .map(
-      ({ show, next }) => `
+    .map(({ show, episode, aired }) => {
+      const relative = calendarRelativeLabel(todayKey, calendarSelectedKey);
+      const tagClass = aired ? "is-aired" : "is-upcoming";
+      const tagLabel = aired ? `saiu ${relative}` : relative;
+      return `
         <div class="calendar-item" data-id="${show.id}" data-type="tv">
           <img class="calendar-poster" src="${posterUrl(show.poster_path)}" alt="${show.title}">
           <div class="calendar-info">
             <div class="calendar-show-title">${show.title}</div>
-            <div class="calendar-episode-info">T${next.season_number}E${next.episode_number}${next.name ? ` — "${next.name}"` : ""}</div>
+            <div class="calendar-episode-info">T${episode.season_number}E${episode.episode_number}${episode.name ? ` — "${episode.name}"` : ""}</div>
+            <div class="calendar-item-tag ${tagClass}">${tagLabel}</div>
           </div>
         </div>
-      `
-    )
+      `;
+    })
     .join("");
   list.querySelectorAll(".calendar-item").forEach((el) => {
     el.addEventListener("click", () => openModal(Number(el.dataset.id), el.dataset.type));
