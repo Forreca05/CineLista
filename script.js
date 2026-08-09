@@ -201,20 +201,37 @@ async function loadQuizQuestion() {
     quizState.pool = quizState.pool.filter((m) => !picks.includes(m));
 
     const correct = picks[Math.floor(Math.random() * picks.length)];
-    renderQuizQuestion(correct, picks);
+    const quizImagePath = await pickQuizImagePath(correct);
+    renderQuizQuestion(correct, picks, quizImagePath);
   } catch (err) {
     container.innerHTML = `<div class="empty-state">Erro ao carregar o quiz. Verifica a tua API key.</div>`;
     console.error(err);
   }
 }
 
-function renderQuizQuestion(correct, options) {
+// Os posters da TMDb costumam ter o título do filme desenhado na própria arte — mostrar isso
+// tornava o quiz trivial (bastava ler a imagem, não era preciso reconhecer o filme). Preferimos
+// por isso a variante "textless" do poster (arte internacional sem texto, iso_639_1 nulo) e,
+// na falta dela, uma imagem de cena (backdrop, sem branding nenhum); só como último recurso —
+// filme sem imagens alternativas — é que se usa mesmo o poster normal.
+async function pickQuizImagePath(movie) {
+  try {
+    const images = await tmdbFetch(`/movie/${movie.id}/images`);
+    const textlessPoster = (images.posters || []).find((p) => !p.iso_639_1);
+    if (textlessPoster) return textlessPoster.file_path;
+  } catch (err) {
+    console.error(err);
+  }
+  return movie.backdrop_path || movie.poster_path;
+}
+
+function renderQuizQuestion(correct, options, imagePath) {
   const container = document.getElementById("quiz-container");
   const shuffled = [...options].sort(() => Math.random() - 0.5);
 
   container.innerHTML = `
     <div class="quiz-score">Pontuação: ${quizState.score} / ${quizState.total}</div>
-    <img class="quiz-poster" src="${posterUrl(correct.poster_path)}" alt="Poster do filme">
+    <img class="quiz-poster" src="${posterUrl(imagePath)}" alt="Imagem do filme a adivinhar">
     <div class="quiz-options">
       ${shuffled
         .map((m) => `<button class="quiz-option-btn" data-id="${m.id}" data-correct="${m.id === correct.id}">${m.title}</button>`)

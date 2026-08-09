@@ -1666,6 +1666,9 @@ footer p {
 
 .quiz-poster {
   width: 220px;
+  height: 330px; /* mantém a proporção 2:3 mesmo quando a imagem é uma cena (backdrop) em vez
+                    de um poster — object-fit: cover recorta-a para caber no mesmo enquadramento */
+  object-fit: cover;
   border-radius: 10px;
   margin: 0 auto 1.5rem;
   display: block;
