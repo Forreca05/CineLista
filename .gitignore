@@ -1,2 +1,16 @@
+# Segredos locais — nunca devem ir para o repositório
 .env.local
 supabase-config.js
+
+# Dependências (o projeto não tem nenhuma hoje, mas fica à prova de futuro)
+node_modules/
+
+# Ficheiros de sistema/editor
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+npm-debug.log*
+
+# Deploy
+.vercel

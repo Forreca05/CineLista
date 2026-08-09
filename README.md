@@ -10,20 +10,22 @@ A key da TMDb **nunca chega ao browser**. O frontend chama `/api/tmdb?path=...` 
 
 ## Funcionalidades
 
-- **Descobrir** — filme/série em destaque, filas de populares/mais bem avaliados/tendências, filtro por género e ordenação, pesquisa com sugestões em tempo real, roleta "Não sabes o que ver?"
+- **Descobrir** — hero em destaque que roda sozinho entre vários títulos (com dots e pausa ao passar o rato), filas de populares/mais bem avaliados/tendências, filtro por género e ordenação, pesquisa com sugestões em tempo real, roleta "Não sabes o que ver?"
 - **Contas** — registo e login guardados localmente no navegador (sem servidor), com edição de perfil (renomear, mudar password, eliminar conta)
-- **A Minha Lista** — watchlist (por ver) e histórico de vistos, com avaliação em estrelas e notas pessoais
-- **Séries** — acompanhamento de visionamento por episódio e por temporada, com calendário de próximos episódios a estrear das séries na watchlist (acessível pelo ícone no cabeçalho)
+- **A Minha Lista** — watchlist (por ver), "a ver" e histórico de vistos, com avaliação em estrelas (por série inteira ou por episódio) e notas pessoais
+- **Perfil** — diário cronológico do que foi visto, recap do ano, conquistas/badges e recomendações a partir dos géneros mais bem avaliados
+- **Séries** — acompanhamento de visionamento por episódio e por temporada, com calendário de próximos episódios (até um ano para trás/frente) das séries na watchlist
 - **Estatísticas** — total visto, tempo visto, avaliação média, géneros favoritos, distribuição de avaliações, atividade por ano, conquistas/badges de gamificação
 - **Ficha de filme/série** — sinopse, elenco (com página do ator), trailer, onde assistir (streaming/aluguer/compra em Portugal), recomendações semelhantes
 - **Clássicos Grátis** — filmes de domínio público reproduzíveis diretamente no site, 100% legal
 - **Comentários** — reviews públicas por filme/série, partilhadas entre todos os visitantes (base de dados Supabase)
 - **Listas Curadas** — seleções temáticas feitas à mão (Cinema Português, Terror, Família, Ficção Científica, Cult Classics)
-- **Quiz "Adivinha o Filme"** — jogo de trivia com posters de filmes populares
+- **Quiz "Adivinha o Filme"** — jogo de trivia com arte textless/cenas dos filmes (nunca o poster com o título escrito)
 - **Listas partilháveis** — gera um link para partilhares a tua watchlist com qualquer pessoa (base de dados Supabase)
 - **Exportar/Importar dados** — backup da tua watchlist e histórico em JSON
 - **PWA** — instalável como aplicação, com ícone e ecrã inicial próprios
-- Tema escuro inspirado na [Letterboxd](https://letterboxd.com)
+- **Tema claro/escuro** — alternável a qualquer momento, guarda a preferência
+- A vista atual mantém-se ao recarregar a página, em vez de voltar sempre ao Descobrir
 
 ## Como correr localmente
 
@@ -32,10 +34,10 @@ A key da TMDb **nunca chega ao browser**. O frontend chama `/api/tmdb?path=...` 
    ```
    TMDB_API_KEY=a_tua_key_aqui
    ```
-3. Precisas de [Node.js](https://nodejs.org) instalado (só isso, sem `npm install` — não há dependências)
+3. Precisas de [Node.js](https://nodejs.org) instalado (só isso — o projeto não tem dependências, `npm install` não tem nada para instalar)
 4. Corre o servidor de desenvolvimento (serve o site **e** as rotas `/api`, ao contrário de um simples `python -m http.server`):
    ```
-   node dev-server.js
+   npm run dev
    ```
 5. Abre `http://localhost:8091`
 
@@ -61,19 +63,20 @@ Não precisas de Build Command, Output Directory, nem mais nenhuma variável —
 ## Estrutura do projeto
 
 ```
-index.html                 Estrutura principal do site
+index.html                  Estrutura principal do site
 style.css                   Estilos
 script.js                   Toda a lógica (TMDb via proxy, contas, watchlist, estatísticas, comentários, player)
 api/tmdb.js                 Serverless function: recebe pedidos do frontend, junta a API key, chama a TMDb
 api/status.js               Serverless function: diz ao frontend se a key está configurada (sem a revelar)
 api/_tmdbProxy.js           Lógica partilhada entre api/tmdb.js e o dev-server.js local
 dev-server.js               Servidor de desenvolvimento local (serve o site + as rotas /api, sem dependências)
+package.json                Metadados do projeto e scripts (`npm run dev`)
 .env.local.example          Modelo do ficheiro com a API key da TMDb (copiar para .env.local)
 supabase-config.example.js  Modelo do ficheiro de configuração do Supabase (copiar para supabase-config.js, opcional)
 supabase-setup.sql          Script SQL para criar as tabelas no Supabase
 manifest.json               Manifesto da PWA
 sw.js                       Service worker (cache offline)
-icon.svg                    Ícone da aplicação
+icon.svg / icons/           Ícones da aplicação
 privacidade.html            Política de privacidade
 robots.txt / sitemap.xml    SEO básico
 ```
