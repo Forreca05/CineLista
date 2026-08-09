@@ -26,7 +26,27 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<!-- style.css foi dividido em css/*.css por assunto — a ordem replica exatamente a do ficheiro
+     original, por isso a cascata (e o desempate entre regras com a mesma especificidade)
+     fica igual a antes de estarem em ficheiros separados. -->
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/header.css">
+<link rel="stylesheet" href="css/hero.css">
+<link rel="stylesheet" href="css/discover.css">
+<link rel="stylesheet" href="css/layout-shared.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/modal.css">
+<link rel="stylesheet" href="css/continue-watching.css">
+<link rel="stylesheet" href="css/person-extras.css">
+<link rel="stylesheet" href="css/auth-modal.css">
+<link rel="stylesheet" href="css/stats.css">
+<link rel="stylesheet" href="css/comments.css">
+<link rel="stylesheet" href="css/watchlist.css">
+<link rel="stylesheet" href="css/badges.css">
+<link rel="stylesheet" href="css/quiz.css">
+<link rel="stylesheet" href="css/episodes.css">
+<link rel="stylesheet" href="css/calendar.css">
+<link rel="stylesheet" href="css/profile.css">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -418,6 +438,34 @@
 
   <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
   <script src="supabase-config.js"></script>
-  <script src="script.js"></script>
+
+  <!-- script.js foi dividido em js/*.js por assunto, para nenhum ficheiro ficar com milhares de
+       linhas — mas continuam a ser scripts clássicos (não módulos ES), a correr por esta ordem
+       e a partilhar o mesmo scope global, exatamente como antes de estarem em ficheiros separados. -->
+  <script src="js/state.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/classics.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/curated-lists.js"></script>
+  <script src="js/comments.js"></script>
+  <script src="js/shared-lists.js"></script>
+  <script src="js/share-image.js"></script>
+  <script src="js/adsense.js"></script>
+  <script src="js/tmdb-api.js"></script>
+  <script src="js/accounts.js"></script>
+  <script src="js/auth-ui.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/account-modals.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/watchlist-actions.js"></script>
+  <script src="js/episodes.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/view-discover.js"></script>
+  <script src="js/view-watchlist.js"></script>
+  <script src="js/view-calendar.js"></script>
+  <script src="js/view-stats.js"></script>
+  <script src="js/view-profile.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/init.js"></script>
 </body>
 </html>
