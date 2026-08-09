@@ -149,3 +149,47 @@ main {
   background: #F2B705;
 }
 
+/* Setas para navegar manualmente entre os destaques do hero — discretas por omissão, bem
+   visíveis ao passar o rato pelo hero (o mesmo padrão dos botões nos cartões: círculo escuro
+   fixo com desfoque, porque ficam em cima de uma imagem de cor imprevisível). */
+.hero-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(11, 14, 20, 0.5);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  color: #F3EEE1;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.2s, background 0.2s;
+}
+
+.hero-arrow-prev {
+  left: 1rem;
+}
+
+.hero-arrow-next {
+  right: 1rem;
+}
+
+.hero-arrow:hover {
+  opacity: 1;
+  background: rgba(11, 14, 20, 0.75);
+}
+
+@media (max-width: 600px) {
+  .hero-arrow {
+    width: 32px;
+    height: 32px;
+    font-size: 1.1rem;
+  }
+}
+

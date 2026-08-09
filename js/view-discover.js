@@ -120,6 +120,8 @@ async function renderHero(endpoint, params = {}) {
     }
     heroSlides = items.map((raw) => ({ raw, item: itemFromApiResult(raw, type) }));
     renderHeroDots();
+    document.getElementById("hero-prev-btn").classList.toggle("hidden", heroSlides.length < 2);
+    document.getElementById("hero-next-btn").classList.toggle("hidden", heroSlides.length < 2);
     showHeroSlide(0, { instant: true });
     hero.classList.remove("hidden");
     startHeroRotation();
@@ -186,6 +188,18 @@ function showHeroSlide(index, { instant = false } = {}) {
 
 hero.addEventListener("mouseenter", () => clearInterval(heroRotationTimer));
 hero.addEventListener("mouseleave", startHeroRotation);
+
+document.getElementById("hero-prev-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  showHeroSlide((heroSlideIndex - 1 + heroSlides.length) % heroSlides.length);
+  startHeroRotation(); // navegar manualmente reinicia a contagem para o próximo, tal como os dots
+});
+
+document.getElementById("hero-next-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  showHeroSlide((heroSlideIndex + 1) % heroSlides.length);
+  startHeroRotation();
+});
 
 async function renderRow(title, endpoint, params = {}, overrideType) {
   const section = document.createElement("div");
