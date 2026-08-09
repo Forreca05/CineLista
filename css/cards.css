@@ -64,13 +64,18 @@
   opacity: 1;
 }
 
+/* Fica sempre em cima do poster (cor imprevisível), por isso o círculo e o símbolo lá dentro
+   têm cores fixas em vez de seguirem --text/--card do tema — no tema claro, --text é escuro,
+   e ficava um "+"/"✓" escuro em cima de um círculo também escuro: praticamente invisível. */
 .icon-btn {
   width: 30px;
   height: 30px;
   border-radius: 50%;
   border: none;
-  background: rgba(11, 14, 20, 0.85);
-  color: var(--text);
+  background: rgba(11, 14, 20, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  color: #F3EEE1;
   cursor: pointer;
   font-size: 0.95rem;
   display: flex;
@@ -84,7 +89,9 @@
 }
 
 .icon-btn.remove {
-  background: rgba(11, 14, 20, 0.85);
+  background: rgba(11, 14, 20, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }
 
 .icon-btn.remove:hover {
