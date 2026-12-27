@@ -51,6 +51,7 @@ const MERGE_LISTS = {
   watched: (i) => `${i.type}:${i.id}`,
   memories: (i) => `${i.type}:${i.id}`,
   sections: (i) => i.id,
+  tops: (i) => i.id,
 };
 
 function mergeUserData(base, local, remote) {
@@ -181,7 +182,7 @@ function refreshAfterSync() {
   if (state.view === "discover") {
     renderContinueWatching();
     renderMemoryRecall();
-  } else if (state.view !== "extras" && state.view !== "shared") {
+  } else if (state.view !== "shared") {
     refreshCurrentView();
   }
 }

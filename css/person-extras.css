@@ -16,41 +16,10 @@
   clear: both;
 }
 
-/* Clássicos grátis */
-.classics-intro {
+/* Texto de apresentação de uma vista */
+.view-intro {
   color: var(--text-dim);
   margin-bottom: 1.5rem;
   max-width: 700px;
   line-height: 1.6;
 }
-
-.player-modal {
-  max-width: 900px;
-}
-
-.player-frame-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: #000;
-}
-
-.player-frame-wrap iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: none;
-}
-
-.player-info {
-  padding: 1.2rem 1.5rem;
-}
-
-.player-info h2 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 0.3rem;
-}
-

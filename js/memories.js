@@ -269,9 +269,19 @@ function openMemoryComposer(item = null) {
 }
 
 function renderMemoryPicker() {
+  // Sugere o que já viste e ainda não tem memória, com os 5 estrelas primeiro.
+  const suggestions = getCurrentUserData()
+    .watched.filter((w) => !getMemory(w.id, w.type))
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.watchedAt || 0) - (a.watchedAt || 0))
+    .slice(0, 6);
+  renderTitlePicker({ heading: "Que filme queres guardar?", suggestions, onPick: renderMemoryForm });
+}
+
+// Pesquisa de um título dentro da janela; usada pelas memórias e pelos tops.
+function renderTitlePicker({ heading, suggestions, onPick }) {
   memoryBody.innerHTML = `
     <div class="memory-pick">
-      <h2>Que filme queres guardar?</h2>
+      <h2>${escapeHtml(heading)}</h2>
       <input type="search" id="memory-pick-input" class="field" placeholder="Nome do filme ou série" autocomplete="off" aria-label="Nome do filme ou série">
       <div id="memory-pick-results" class="pick-results"></div>
     </div>`;
@@ -291,14 +301,9 @@ function renderMemoryPicker() {
           )
           .join("")
       : `<p class="providers-empty">${message}</p>`;
-    results.querySelectorAll(".pick-item").forEach((btn, i) => btn.addEventListener("click", () => renderMemoryForm(items[i])));
+    results.querySelectorAll(".pick-item").forEach((btn, i) => btn.addEventListener("click", () => onPick(items[i])));
   };
 
-  // Antes de escrever, sugere o que já viste e ainda não tem memória, com os 5 estrelas primeiro.
-  const suggestions = getCurrentUserData()
-    .watched.filter((w) => !getMemory(w.id, w.type))
-    .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.watchedAt || 0) - (a.watchedAt || 0))
-    .slice(0, 6);
   show(suggestions, "Escreve pelo menos duas letras.");
 
   let timer;

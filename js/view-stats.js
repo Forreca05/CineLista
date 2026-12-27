@@ -9,6 +9,7 @@ const BADGES = [
   { icon: "🎭", name: "Explorador de Géneros", desc: "Filmes/séries de 5+ géneros diferentes", check: (d) => new Set(d.watched.flatMap((i) => i.genre_ids || [])).size >= 5 },
   { icon: "💬", name: "Menace", desc: "Guarda a tua primeira memória", check: (d) => d.memories.length >= 1 },
   { icon: "🗝️", name: "Não me esqueço", desc: "20 memórias guardadas", check: (d) => d.memories.length >= 20 },
+  { icon: "🥇", name: "Decidido", desc: "Completa um top 10", check: (d) => d.tops.some((t) => t.items.length >= 10) },
   { icon: "📚", name: "Colecionador", desc: "20 títulos na watchlist", check: (d) => d.watchlist.length >= 20 },
 ];
 

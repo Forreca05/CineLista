@@ -8,7 +8,6 @@ const state = {
   view: "discover", // discover | watchlist | stats
   listTab: "towatch", // towatch | watching | watched
   watchlistCategory: "all", // all | movie | tv | anime
-  extrasTab: "lists", // lists | classics | quiz
   genres: { movie: {}, tv: {} },
   authMode: "login", // login | register
   genreFilter: "",

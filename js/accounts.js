@@ -14,11 +14,17 @@ const DEFAULT_SECTIONS = [
   { id: "rever", name: "Tenho de rever", color: 2 },
 ];
 
+const DEFAULT_TOPS = [
+  { id: "filmes", name: "Filmes", items: [] },
+  { id: "series", name: "Séries", items: [] },
+];
+
 function normalizeUserData(data) {
   ["watchlist", "watched", "memories"].forEach((key) => {
     if (!Array.isArray(data[key])) data[key] = [];
   });
   if (!Array.isArray(data.sections)) data.sections = DEFAULT_SECTIONS.map((s) => ({ ...s }));
+  if (!Array.isArray(data.tops)) data.tops = DEFAULT_TOPS.map((t) => ({ ...t, items: [] }));
   return data;
 }
 

@@ -43,26 +43,3 @@
 #share-list-btn {
   width: auto;
 }
-
-/* Listas curadas */
-.curated-list-section {
-  margin-bottom: 2.2rem;
-}
-
-.curated-list-header {
-  margin-bottom: 0.9rem;
-}
-
-.curated-list-title {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.curated-list-desc {
-  font-size: 0.95rem;
-  color: var(--text-dim);
-  margin-top: 0.2rem;
-}
-

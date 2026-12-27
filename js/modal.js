@@ -83,6 +83,7 @@ async function openModal(id, type) {
         <button id="modal-memory-btn" class="modal-action-btn ${memory ? "active" : ""}" type="button">
           ${icon("quote")} ${memory ? "Editar memória" : "Guardar memória"}
         </button>
+        <button id="modal-top-btn" class="modal-action-btn" type="button">${icon("podium")} Pôr num top</button>
         <div class="rating-stars" id="modal-rating-stars" role="group" aria-label="A tua avaliação">
           ${renderStarsHtml(watchedEntry ? watchedEntry.rating : 0)}
         </div>
@@ -372,6 +373,7 @@ async function openModal(id, type) {
       const memoryItem = { ...item, backdrop_path: data.backdrop_path };
       const editMemory = () => openMemoryComposer(memoryItem);
       document.getElementById("modal-memory-btn").addEventListener("click", editMemory);
+      document.getElementById("modal-top-btn").addEventListener("click", () => openTopChooser(memoryItem));
       document.getElementById("modal-memory-still")?.addEventListener("click", editMemory);
 
       document.getElementById("modal-watchlist-btn").addEventListener("click", () => {
@@ -483,7 +485,6 @@ document.addEventListener("keydown", (e) => {
     if (!authOverlay.classList.contains("hidden")) closeAuthModal();
     else if (!memoryOverlay.classList.contains("hidden")) closeMemoryWindow();
     else if (!profileOverlay.classList.contains("hidden")) closeProfileModal();
-    else if (!playerOverlay.classList.contains("hidden")) closePlayer();
     else if (!modalOverlay.classList.contains("hidden")) closeModal();
   }
 });

@@ -216,7 +216,7 @@ profileForm.addEventListener("submit", async (e) => {
 });
 
 deleteAccountBtn.addEventListener("click", async () => {
-  if (!confirm("Tens a certeza que queres eliminar a tua conta? Isto apaga a tua lista, histórico, notas, memórias e comentários para sempre.")) return;
+  if (!confirm("Tens a certeza que queres eliminar a tua conta? Isto apaga a tua lista, histórico, notas, memórias, tops e comentários para sempre.")) return;
   const result = await deleteAccount();
   if (!result.ok) return showToast(result.error, "error");
   closeProfileModal();
@@ -227,8 +227,8 @@ deleteAccountBtn.addEventListener("click", async () => {
 
 exportDataBtn.addEventListener("click", () => {
   const username = getCurrentUsername();
-  const { watchlist, watched, memories, sections } = getCurrentUserData();
-  const blob = new Blob([JSON.stringify({ username, watchlist, watched, memories, sections }, null, 2)], {
+  const { watchlist, watched, memories, sections, tops } = getCurrentUserData();
+  const blob = new Blob([JSON.stringify({ username, watchlist, watched, memories, sections, tops }, null, 2)], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);
@@ -246,7 +246,7 @@ importFileInput.addEventListener("change", async () => {
   if (!file) return;
   try {
     const parsed = JSON.parse(await file.text());
-    const keys = ["watchlist", "watched", "memories", "sections"].filter((k) => Array.isArray(parsed[k]));
+    const keys = ["watchlist", "watched", "memories", "sections", "tops"].filter((k) => Array.isArray(parsed[k]));
     if (!keys.length) throw new Error("Sem listas no ficheiro.");
     if (!confirm("Importar substitui o que tens agora pelo que está no ficheiro. Continuar?")) return;
     updateUserData((user) => keys.forEach((k) => (user[k] = parsed[k])));

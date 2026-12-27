@@ -65,8 +65,13 @@ async function loadSharedListFromUrl() {
 
   const container = document.getElementById("shared-list-grid");
   const memories = items.some((i) => typeof i.text === "string");
-  container.className = memories ? "memory-grid" : "grid";
-  if (memories) {
+  const ranked = items.length > 0 && items.every((i) => Number.isInteger(i.rank));
+  container.className = ranked ? "top-list" : memories ? "memory-grid" : "grid";
+  if (ranked) {
+    items.sort((a, b) => a.rank - b.rank);
+    container.innerHTML = topListHtml(items, true);
+    container.querySelectorAll(".top-open").forEach((el, i) => el.addEventListener("click", () => openModal(items[i].id, items[i].type)));
+  } else if (memories) {
     container.innerHTML = items.map((i) => memoryStillHtml({ ...i, sections: [] }, { readOnly: true })).join("");
     container.querySelectorAll("[data-memory]").forEach((el, i) => {
       el.querySelector(".still").addEventListener("click", () => openModal(items[i].id, items[i].type));

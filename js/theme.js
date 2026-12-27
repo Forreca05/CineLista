@@ -23,11 +23,3 @@ themeToggleBtn.addEventListener("click", () => {
 
 const statsLoginRequired = document.getElementById("stats-login-required");
 const statsContent = document.getElementById("stats-content");
-
-const classicsGrid = document.getElementById("classics-grid");
-const playerOverlay = document.getElementById("player-overlay");
-const playerFrame = document.getElementById("player-frame");
-const playerClose = document.getElementById("player-close");
-const playerTitle = document.getElementById("player-title");
-const playerMeta = document.getElementById("player-meta");
-

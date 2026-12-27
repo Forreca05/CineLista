@@ -41,11 +41,11 @@
 <link rel="stylesheet" href="css/comments.css">
 <link rel="stylesheet" href="css/watchlist.css">
 <link rel="stylesheet" href="css/badges.css">
-<link rel="stylesheet" href="css/quiz.css">
 <link rel="stylesheet" href="css/episodes.css">
 <link rel="stylesheet" href="css/calendar.css">
 <link rel="stylesheet" href="css/profile.css">
 <link rel="stylesheet" href="css/memories.css">
+<link rel="stylesheet" href="css/tops.css">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -75,7 +75,8 @@
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.5V7M16 2.5V7"/></symbol>
     <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4-6 4v-17Z"/></symbol>
-    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5"/><rect x="13.5" y="4" width="6.5" height="6.5"/><rect x="4" y="13.5" width="6.5" height="6.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5"/></symbol>
+    <symbol id="i-podium" viewBox="0 0 24 24"><path d="M9 20V5h6v15M9 11H3v9h18v-6h-6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   </svg>
@@ -88,7 +89,7 @@
         <button class="nav-link active" data-view="discover"><svg class="i" aria-hidden="true"><use href="#i-compass"></use></svg><span>Descobrir</span></button>
         <button class="nav-link" data-view="watchlist"><svg class="i" aria-hidden="true"><use href="#i-list"></use></svg><span>Lista</span></button>
         <button class="nav-link" data-view="memories"><svg class="i" aria-hidden="true"><use href="#i-quote"></use></svg><span>Memórias</span></button>
-        <button class="nav-link" data-view="extras"><svg class="i" aria-hidden="true"><use href="#i-grid"></use></svg><span>Extras</span></button>
+        <button class="nav-link" data-view="tops"><svg class="i" aria-hidden="true"><use href="#i-podium"></use></svg><span>Top 10</span></button>
         <button class="nav-link" data-view="stats"><svg class="i" aria-hidden="true"><use href="#i-chart"></use></svg><span>Números</span></button>
       </nav>
 
@@ -252,7 +253,7 @@
       </div>
       <div id="calendar-content" class="hidden">
         <h2 class="view-title">Próximos episódios</h2>
-        <p class="classics-intro">Das séries que tens na lista ou a meio.</p>
+        <p class="view-intro">Das séries que tens na lista ou a meio.</p>
         <div id="calendar-summary" class="calendar-summary hidden"></div>
         <div class="calendar-layout">
           <div class="calendar-grid-wrap">
@@ -277,36 +278,32 @@
     <!-- Vista: Lista partilhada (só leitura) -->
     <section id="view-shared" class="view">
       <h2 id="shared-list-title" class="view-title"></h2>
-      <p id="shared-list-author" class="classics-intro"></p>
+      <p id="shared-list-author" class="view-intro"></p>
       <section id="shared-list-grid" class="grid"></section>
     </section>
 
-    <!-- Vista: Extras (Coleções / Clássicos grátis / Quiz) -->
-    <section id="view-extras" class="view">
-      <div id="extras-tabs" class="tabs sub-tabs">
-        <button class="tab-btn active" data-extra="lists">Coleções</button>
-        <button class="tab-btn" data-extra="classics">Clássicos grátis</button>
-        <button class="tab-btn" data-extra="quiz">Quiz</button>
+    <!-- Vista: Top 10 -->
+    <section id="view-tops" class="view">
+      <div id="tops-login-required" class="empty-state hidden">
+        <h2 class="view-title">Os teus dez preferidos</h2>
+        <p>Ordena os filmes e as séries da tua vida, e faz tops de tudo o que quiseres.</p>
+        <button class="btn-primary" type="button" data-open-auth="register">Criar conta</button>
+        <button class="link-btn" type="button" data-open-auth="login">Já tenho conta</button>
       </div>
-
-      <div id="extras-lists" class="extras-panel">
-        <h2 class="view-title">Coleções</h2>
-        <p class="classics-intro">Filmes juntos por tema.</p>
-        <div id="curated-lists-container"></div>
-      </div>
-
-      <div id="extras-classics" class="extras-panel hidden">
-        <h2 class="view-title">Clássicos de domínio público</h2>
-        <p class="classics-intro">
-          Filmes cujos direitos de autor já expiraram. Podes vê-los aqui mesmo, na íntegra e de graça,
-          através do <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>.
-        </p>
-        <section id="classics-grid" class="grid"></section>
-      </div>
-
-      <div id="extras-quiz" class="extras-panel hidden">
-        <h2 class="view-title">Adivinha o filme</h2>
-        <div id="quiz-container" class="quiz-container"></div>
+      <div id="tops-content" class="hidden">
+        <div class="memories-head">
+          <h2 class="view-title">Top 10</h2>
+          <button id="top-image-btn" class="btn-outline" type="button">Guardar imagem</button>
+          <button id="top-share-btn" class="btn-outline" type="button">Partilhar link</button>
+        </div>
+        <div id="top-chips" class="section-chips"></div>
+        <div class="memory-subbar">
+          <div id="top-tools" class="memory-section-tools">
+            <button id="top-rename-btn" class="link-btn" type="button">Mudar nome</button>
+            <button id="top-delete-btn" class="link-btn danger" type="button">Apagar top</button>
+          </div>
+        </div>
+        <ol id="top-list" class="top-list"></ol>
       </div>
     </section>
 
@@ -415,20 +412,6 @@
 
   </main>
 
-  <!-- Modal do player de vídeo -->
-  <div id="player-overlay" class="modal-overlay hidden">
-    <div class="modal player-modal">
-      <button id="player-close" class="modal-close">&times;</button>
-      <div class="player-frame-wrap">
-        <iframe id="player-frame" src="" allowfullscreen frameborder="0"></iframe>
-      </div>
-      <div class="player-info">
-        <h2 id="player-title"></h2>
-        <p id="player-meta" class="modal-tagline"></p>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal de detalhe -->
   <div id="modal-overlay" class="modal-overlay hidden">
     <div class="modal">
@@ -529,9 +512,6 @@
   <script src="js/toast.js"></script>
   <script src="js/scroll-top.js"></script>
   <script src="js/theme.js"></script>
-  <script src="js/classics.js"></script>
-  <script src="js/quiz.js"></script>
-  <script src="js/curated-lists.js"></script>
   <script src="js/comments.js"></script>
   <script src="js/shared-lists.js"></script>
   <script src="js/share-image.js"></script>
@@ -550,6 +530,7 @@
   <script src="js/recently-viewed.js"></script>
   <script src="js/view-watchlist.js"></script>
   <script src="js/memories.js"></script>
+  <script src="js/tops.js"></script>
   <script src="js/view-calendar.js"></script>
   <script src="js/view-stats.js"></script>
   <script src="js/view-profile.js"></script>

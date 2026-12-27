@@ -181,3 +181,78 @@ function canvasLines(ctx, text, maxWidth) {
   if (line) lines.push(line);
   return lines;
 }
+
+// O top como imagem ao alto (formato de story): o 1.º em grande e os outros em posters numerados.
+async function shareTopImage(ranking, btn) {
+  btn.disabled = true;
+  try {
+    await Promise.all(["700 90px 'Barlow Condensed'", "600 30px Barlow"].map((f) => document.fonts.load(f)));
+    const width = 1080;
+    const [margin, gap, heroTop, heroH, cols] = [60, 24, 200, 420, 3];
+    const cellW = (width - margin * 2 - gap * (cols - 1)) / cols;
+    const cellH = 340;
+    const others = ranking.items.slice(1);
+    const rows = Math.ceil(others.length / cols);
+    const height = heroTop + heroH + rows * (cellH + gap) + 110;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#0F2225";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#EAF2EE";
+    ctx.font = "700 100px 'Barlow Condensed', sans-serif";
+    ctx.fillText(`Top ${ranking.name}`, margin, 125, width - margin * 2);
+    ctx.fillStyle = "#A9BFBC";
+    ctx.font = "500 32px Barlow, sans-serif";
+    ctx.fillText(`de ${getCurrentUsername()}`, margin, 172, width - margin * 2);
+
+    const images = await Promise.all(
+      ranking.items.map((item, i) => loadImageForCanvas(i === 0 ? stillUrl(item) || posterUrl(item.poster_path) : posterUrl(item.poster_path)).catch(() => null))
+    );
+    const cell = (index, x, y, w, h, numberSize) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.fillStyle = "#1B383C";
+      ctx.fillRect(x, y, w, h);
+      const img = images[index];
+      if (img) {
+        const scale = Math.max(w / img.width, h / img.height);
+        ctx.drawImage(img, x + (w - img.width * scale) / 2, y + (h - img.height * scale) / 2, img.width * scale, img.height * scale);
+      }
+      const shade = ctx.createLinearGradient(0, y + h * 0.45, 0, y + h);
+      shade.addColorStop(0, "rgba(8,20,22,0)");
+      shade.addColorStop(1, "rgba(8,20,22,0.92)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = "#FFE45C";
+      ctx.font = `700 ${numberSize}px 'Barlow Condensed', sans-serif`;
+      ctx.fillText(index + 1, x + 18, y + h - 20);
+      if (index === 0) {
+        const offset = ctx.measureText("1").width + 44;
+        ctx.fillStyle = "#EAF2EE";
+        ctx.font = "700 64px 'Barlow Condensed', sans-serif";
+        ctx.fillText(ranking.items[0].title, x + offset, y + h - 26, w - offset - 20);
+      }
+      ctx.restore();
+    };
+    cell(0, margin, heroTop, width - margin * 2, heroH, 170);
+    others.forEach((_, i) =>
+      cell(i + 1, margin + (i % cols) * (cellW + gap), heroTop + heroH + gap + Math.floor(i / cols) * (cellH + gap), cellW, cellH, 110)
+    );
+    ctx.fillStyle = "#A9BFBC";
+    ctx.font = "600 30px Barlow, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("CineLista", width - margin, height - 40);
+    await deliverCanvas(canvas, `top-${ranking.id}.png`, `Top ${ranking.name}`);
+  } catch (err) {
+    if (err.name !== "AbortError") {
+      console.error(err);
+      showToast("Não foi possível gerar a imagem.", "error");
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}

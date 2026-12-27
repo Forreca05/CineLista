@@ -3,7 +3,7 @@
 // o Descobrir — "shared" fica de fora de propósito (é ativada diretamente por loadSharedListFromUrl
 // a partir de um link com ?list=, nunca por showView, por isso nunca aqui chega a ser gravada).
 const LAST_VIEW_KEY = "cinelista_last_view";
-const RESTORABLE_VIEWS = ["discover", "watchlist", "memories", "extras", "stats", "profile", "calendar"];
+const RESTORABLE_VIEWS = ["discover", "watchlist", "memories", "tops", "stats", "profile", "calendar"];
 
 function showView(viewName) {
   state.view = viewName;
@@ -26,28 +26,10 @@ function refreshCurrentView() {
   else if (state.view === "memories") renderMemoriesView();
   else if (state.view === "stats") renderStatsView();
   else if (state.view === "profile") renderProfileView();
-  else if (state.view === "extras") renderExtrasView();
+  else if (state.view === "tops") renderTopsView();
   else if (state.view === "calendar") renderCalendarView();
 }
 
 navLinks.forEach((link) => {
   link.addEventListener("click", () => showView(link.dataset.view));
 });
-
-// ---------- Vista: Extras (Coleções / Clássicos Grátis / Quiz) ----------
-document.querySelectorAll("#extras-tabs .tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    state.extrasTab = btn.dataset.extra;
-    renderExtrasView();
-  });
-});
-
-function renderExtrasView() {
-  document.querySelectorAll("#extras-tabs .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.extra === state.extrasTab));
-  document.querySelectorAll(".extras-panel").forEach((p) => p.classList.toggle("hidden", p.id !== `extras-${state.extrasTab}`));
-
-  if (state.extrasTab === "lists") renderCuratedLists();
-  else if (state.extrasTab === "classics") renderClassicsView();
-  else if (state.extrasTab === "quiz") initQuizIfNeeded();
-}
-

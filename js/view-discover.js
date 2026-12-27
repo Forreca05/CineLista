@@ -1,4 +1,10 @@
 // ---------- Vista: Descobrir ----------
+// Parâmetros que restringem o /discover a animação japonesa, usados pela aba "Animes".
+const ANIME_PARAMS = { with_genres: "16", with_original_language: "ja", include_adult: false };
+function isAnimeResult(r) {
+  return r.original_language === "ja" && (r.genre_ids || []).includes(16);
+}
+
 function skeletonCards(n) {
   return Array.from({ length: n })
     .map(() => `<div class="skeleton-card"><div class="skeleton-poster"></div></div>`)
@@ -228,6 +234,8 @@ async function loadRows() {
           renderRow("Mais bem avaliados", "/movie/top_rated"),
           renderRow("Em tendência esta semana", "/trending/movie/week"),
           renderRow("Em breve nos cinemas", "/movie/upcoming", { region: "PT" }),
+          renderRow("Cinema português", "/discover/movie", { with_origin_country: "PT", sort_by: "popularity.desc" }),
+          renderRow("Terror a sério", "/discover/movie", { with_genres: "27", sort_by: "vote_average.desc", "vote_count.gte": 300 }),
         ]
       : state.type === "tv"
       ? [
