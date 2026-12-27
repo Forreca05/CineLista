@@ -11,7 +11,7 @@ function refreshAfterCardAction(item) {
   }
   if (state.view === "discover") renderContinueWatching();
   if (String(hero.dataset.id) === String(item.id)) {
-    heroWatchlistBtn.textContent = isInWatchlist(item.id, item.type) ? "✓ Na watchlist" : "+ Watchlist";
+    heroWatchlistBtn.textContent = isInWatchlist(item.id, item.type) ? "Na lista" : "Quero ver";
   }
 }
 
@@ -34,27 +34,28 @@ function renderGrid(container, items, type, options = {}) {
 
     const userRatingHtml =
       watched && raw.rating
-        ? `<div class="card-user-rating">${"★".repeat(raw.rating)}${"☆".repeat(5 - raw.rating)}</div>`
+        ? `<div class="card-user-rating">${starsText(raw.rating)}</div>`
         : "";
-    const noteHtml = watched && raw.note ? `<div class="card-note">"${raw.note}"</div>` : "";
+    const noteHtml = watched && raw.note ? `<div class="card-note">${escapeHtml(raw.note)}</div>` : "";
     const progressHtml =
       item.type === "tv" && raw.episodes && raw.totalEpisodes && !isEntryFullyWatched(raw)
-        ? `<div class="card-progress">A ver — ${raw.episodes.length}/${raw.totalEpisodes} episódios</div>`
+        ? `<div class="card-progress">${raw.episodes.length}/${raw.totalEpisodes} episódios</div>`
         : "";
 
     card.innerHTML = `
       <div class="card-poster-wrap">
-        <img src="${posterUrl(item.poster_path)}" alt="${title}" loading="lazy">
+        <button class="card-open" type="button" aria-label="${escapeHtml(title)}"><img src="${posterUrl(item.poster_path)}" alt="" loading="lazy"></button>
         <div class="card-actions">
-          <button class="icon-btn watchlist-btn ${inWatchlist ? "active" : ""}" title="Watchlist">${inWatchlist ? "✓" : "+"}</button>
-          <button class="icon-btn watched-btn ${watched ? "active" : ""}" title="Visto">👁</button>
-          ${options.removable ? `<button class="icon-btn remove" title="Remover">✕</button>` : ""}
+          <button class="icon-btn watchlist-btn ${inWatchlist ? "active" : ""}" title="Quero ver" aria-label="Quero ver">${icon(inWatchlist ? "check" : "plus")}</button>
+          <button class="icon-btn watched-btn ${watched ? "active" : ""}" title="Já vi" aria-label="Já vi">${icon("eye")}</button>
+          <button class="icon-btn memory-btn ${getMemory(item.id, item.type) ? "active" : ""}" title="Guardar memória" aria-label="Guardar memória">${icon("quote")}</button>
+          ${options.removable ? `<button class="icon-btn remove" title="Remover" aria-label="Remover">${icon("close")}</button>` : ""}
         </div>
       </div>
       <div class="card-info">
-        <div class="card-title">${title}</div>
+        <div class="card-title">${escapeHtml(title)}</div>
         <div class="card-meta">
-          <span>${date || "-"}</span>
+          <span>${escapeHtml(date || "-")}</span>
           <span class="rating">★ ${rating}</span>
         </div>
         ${userRatingHtml}
@@ -63,7 +64,7 @@ function renderGrid(container, items, type, options = {}) {
       </div>
     `;
 
-    card.querySelector(".card-poster-wrap img").addEventListener("click", () => openModal(item.id, item.type));
+    card.querySelector(".card-open").addEventListener("click", () => openModal(item.id, item.type));
 
     card.querySelector(".watchlist-btn").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -71,7 +72,7 @@ function renderGrid(container, items, type, options = {}) {
       const btn = e.currentTarget;
       const active = isInWatchlist(item.id, item.type);
       btn.classList.toggle("active", active);
-      btn.textContent = active ? "✓" : "+";
+      btn.innerHTML = icon(active ? "check" : "plus");
       refreshAfterCardAction(item);
     });
 
@@ -81,6 +82,11 @@ function renderGrid(container, items, type, options = {}) {
       const btn = e.currentTarget;
       btn.classList.toggle("active", isWatched(item.id, item.type));
       refreshAfterCardAction(item);
+    });
+
+    card.querySelector(".memory-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openMemoryComposer({ ...item, backdrop_path: raw.backdrop_path });
     });
 
     if (options.removable) {

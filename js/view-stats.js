@@ -7,6 +7,8 @@ const BADGES = [
   { icon: "✍️", name: "Crítico", desc: "10 avaliações dadas", check: (d) => d.watched.filter((i) => i.rating > 0).length >= 10 },
   { icon: "📝", name: "Escritor", desc: "5 notas pessoais escritas", check: (d) => d.watched.filter((i) => i.note).length >= 5 },
   { icon: "🎭", name: "Explorador de Géneros", desc: "Filmes/séries de 5+ géneros diferentes", check: (d) => new Set(d.watched.flatMap((i) => i.genre_ids || [])).size >= 5 },
+  { icon: "💬", name: "Menace", desc: "Guarda a tua primeira memória", check: (d) => d.memories.length >= 1 },
+  { icon: "🗝️", name: "Não me esqueço", desc: "20 memórias guardadas", check: (d) => d.memories.length >= 20 },
   { icon: "📚", name: "Colecionador", desc: "20 títulos na watchlist", check: (d) => d.watchlist.length >= 20 },
 ];
 

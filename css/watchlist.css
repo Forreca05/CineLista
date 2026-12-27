@@ -21,23 +21,23 @@
 
 .category-btn {
   padding: 0.4rem 0.9rem;
-  border-radius: 999px;
+  border-radius: 4px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text-dim);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .category-btn:hover {
-  border-color: var(--green);
+  border-color: var(--accent);
 }
 
 .category-btn.active {
-  background: var(--green);
-  border-color: var(--green);
-  color: #04150a;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 #share-list-btn {
@@ -55,13 +55,13 @@
 
 .curated-list-title {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.6rem;
+  font-weight: 700;
   color: var(--text);
 }
 
 .curated-list-desc {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--text-dim);
   margin-top: 0.2rem;
 }

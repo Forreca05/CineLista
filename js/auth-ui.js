@@ -16,6 +16,7 @@ function refreshAuthUI() {
     calendarIconBtn.classList.add("hidden");
     notifyIconBtn.classList.add("hidden");
   }
+  setSyncState(syncState);
   // Só carrega o AdSense se a conta ativa (ou nenhuma) não for a do dono do site — chamado aqui
   // porque refreshAuthUI() corre sempre que o estado de sessão muda (login, logout, arranque).
   loadAdSenseScript();

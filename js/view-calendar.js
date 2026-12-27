@@ -226,10 +226,10 @@ function renderCalendarDayPanel() {
       const tagLabel = aired ? `saiu ${relative}` : relative;
       return `
         <div class="calendar-item" data-id="${show.id}" data-type="tv">
-          <img class="calendar-poster" src="${posterUrl(show.poster_path)}" alt="${show.title}">
+          <img class="calendar-poster" src="${posterUrl(show.poster_path)}" alt="">
           <div class="calendar-info">
-            <div class="calendar-show-title">${show.title}</div>
-            <div class="calendar-episode-info">T${episode.season_number}E${episode.episode_number}${episode.name ? ` — "${episode.name}"` : ""}</div>
+            <div class="calendar-show-title">${escapeHtml(show.title)}</div>
+            <div class="calendar-episode-info">T${episode.season_number}E${episode.episode_number}${episode.name ? `, ${escapeHtml(episode.name)}` : ""}</div>
             <div class="calendar-item-tag ${tagClass}">${tagLabel}</div>
           </div>
         </div>

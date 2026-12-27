@@ -6,10 +6,10 @@ const themeToggleBtn = document.getElementById("theme-toggle-btn");
 
 function updateThemeToggleUI(theme) {
   const isLight = theme === "light";
-  themeToggleBtn.textContent = isLight ? "☀️" : "🌙";
+  themeToggleBtn.innerHTML = icon(isLight ? "sun" : "moon");
   themeToggleBtn.title = isLight ? "Mudar para tema escuro" : "Mudar para tema claro";
   // A cor da barra do browser (mobile) segue o fundo do tema ativo, em vez de ficar sempre escura.
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", isLight ? "#F6F2E9" : "#0B0E14");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", isLight ? "#E6EEEA" : "#0F2225");
 }
 
 updateThemeToggleUI(document.documentElement.dataset.theme);

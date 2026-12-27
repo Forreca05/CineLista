@@ -1,14 +1,8 @@
-const CACHE_NAME = "cinelista-v4";
-const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./style.css",
-  "./script.js",
-  "./manifest.json",
-  "./icon.svg",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-];
+const CACHE_NAME = "cinelista-v5";
+
+// Só o mínimo para abrir sem rede; o resto entra na cache à medida que é pedido. (A lista antiga
+// tinha ficheiros que já não existiam, e bastava um para a instalação falhar toda.)
+const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -27,10 +21,12 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => (await caches.match(event.request)) || Response.error())
   );
 });

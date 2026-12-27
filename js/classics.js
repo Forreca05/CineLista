@@ -20,11 +20,11 @@ function renderClassicsView() {
     card.innerHTML = `
       <div class="card-poster-wrap">
         <img src="https://archive.org/services/img/${film.id}" alt="${film.title}" loading="lazy"
-             onerror="this.src='https://placehold.co/500x750/171C27/5A6274?text=${encodeURIComponent(film.title)}'">
+             onerror="this.src='${NO_IMAGE}'">
       </div>
       <div class="card-info">
         <div class="card-title">${film.title}</div>
-        <div class="card-meta"><span>${film.year}</span><span class="rating">▶ Ver grátis</span></div>
+        <div class="card-meta"><span>${film.year}</span><span class="rating">Ver grátis</span></div>
       </div>
     `;
     card.addEventListener("click", () => openPlayer(film));

@@ -1,65 +1,79 @@
 // ---------- Listas partilháveis ----------
-async function shareCurrentList() {
-  if (!hasValidSupabase()) {
-    showToast("Partilha de listas indisponível — configura o Supabase em supabase-config.js.", "error");
-    return;
+// Um link abre uma cópia da lista tal como estava quando foi partilhada (não acompanha mudanças).
+async function shareItems(title, items) {
+  if (!hasValidSupabase()) return showToast("A partilha precisa do Supabase configurado em js/config.js.", "error");
+  if (!isCloudAccount()) {
+    showToast("Para partilhar listas precisas de uma conta com email.");
+    return openAuthModal("register");
   }
-  const data = getCurrentUserData();
-  const items = state.listTab === "towatch" ? data.watchlist : data.watched;
-  if (!items.length) {
-    showToast("A tua lista está vazia — adiciona alguns títulos primeiro.", "error");
-    return;
-  }
+  if (!items.length) return showToast("Esta lista está vazia. Junta primeiro alguns títulos.", "error");
 
-  const label = state.listTab === "towatch" ? "Por ver" : "Vistos";
-  const title = `${getCurrentUsername()} - ${label}`;
-  const compactItems = items.map((i) => ({ id: i.id, type: i.type, title: i.title, poster_path: i.poster_path }));
-
-  const client = getSupabaseClient();
-  const { data: inserted, error } = await client
-    .from("shared_lists")
-    .insert({ title, author: getCurrentUsername(), items: compactItems })
-    .select()
-    .single();
-
+  const id = crypto.randomUUID();
+  const { error } = await getSupabaseClient()
+    .from("cinelista_lists")
+    .insert({ id, title: title.slice(0, 100), author: getCurrentUsername(), items });
   if (error) {
     console.error(error);
-    showToast("Não foi possível criar o link de partilha. Tenta novamente.", "error");
-    return;
+    return showToast("Não foi possível criar o link. Tenta outra vez.", "error");
   }
 
-  const url = `${location.origin}${location.pathname}?list=${inserted.id}`;
+  const url = `${location.origin}${location.pathname}?list=${id}`;
   try {
     await navigator.clipboard.writeText(url);
-    showToast("Link copiado para a área de transferência.", "success");
+    showToast("Link copiado.", "success");
   } catch {
-    prompt("Copia o link da tua lista partilhada:", url);
+    prompt("Copia o link:", url);
   }
+}
+
+function shareCurrentList() {
+  const labels = { towatch: "Por ver", watching: "A ver", watched: "Vistos" };
+  const items = getWatchlistTabItems().map((i) => ({
+    id: i.id,
+    type: i.type,
+    title: i.title,
+    poster_path: i.poster_path,
+    release_date: i.release_date,
+    vote_average: i.vote_average,
+  }));
+  shareItems(labels[state.listTab], items);
 }
 
 async function loadSharedListFromUrl() {
-  const params = new URLSearchParams(location.search);
-  const listId = params.get("list");
+  const listId = new URLSearchParams(location.search).get("list");
   if (!listId || !hasValidSupabase()) return;
 
-  const client = getSupabaseClient();
-  const { data, error } = await client.from("shared_lists").select("*").eq("id", listId).single();
-
-  if (error || !data) {
+  const { data, error } = await getSupabaseClient().rpc("cinelista_get_list", { list_id: listId });
+  const list = data?.[0];
+  if (error || !list) {
     console.error(error);
+    showToast("Este link já não existe.", "error");
     return;
   }
 
-  document.getElementById("shared-list-title").textContent = data.title;
-  document.getElementById("shared-list-author").textContent = `Partilhada por ${data.author}`;
-  renderGrid(document.getElementById("shared-list-grid"), data.items, null);
+  // O conteúdo foi escrito por outra pessoa: só se aproveita o que tem o formato esperado.
+  const items = list.items
+    .filter((i) => Number.isInteger(i?.id) && ["movie", "tv"].includes(i.type) && i.title)
+    .map((i) => ({ ...i, vote_average: Number(i.vote_average) || 0, release_date: String(i.release_date || "") }));
 
-  document.querySelectorAll(".nav-link, #type-tabs, #search-form").forEach((el) => el.classList.add("hidden"));
+  state.view = "shared";
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+  navLinks.forEach((link) => link.classList.remove("active"));
   document.getElementById("view-shared").classList.add("active");
+  document.getElementById("shared-list-title").textContent = list.title;
+  document.getElementById("shared-list-author").textContent = `Partilhada por ${list.author}`;
+
+  const container = document.getElementById("shared-list-grid");
+  const memories = items.some((i) => typeof i.text === "string");
+  container.className = memories ? "memory-grid" : "grid";
+  if (memories) {
+    container.innerHTML = items.map((i) => memoryStillHtml({ ...i, sections: [] }, { readOnly: true })).join("");
+    container.querySelectorAll("[data-memory]").forEach((el, i) => {
+      el.querySelector(".still").addEventListener("click", () => openModal(items[i].id, items[i].type));
+    });
+  } else {
+    renderGrid(container, items, null);
+  }
 }
 
-// Fica aqui (em vez de junto ao resto dos elementos, em state.js) porque precisa que
-// shareCurrentList já esteja definida — e este ficheiro só carrega depois desse.
 shareListBtn.addEventListener("click", shareCurrentList);
-

@@ -11,14 +11,15 @@ A key da TMDb **nunca chega ao browser**. O frontend chama `/api/tmdb?path=...` 
 ## Funcionalidades
 
 - **Descobrir** — hero em destaque que roda sozinho entre vários títulos (com dots e pausa ao passar o rato), filas de populares/mais bem avaliados/tendências, filtro por género e ordenação, pesquisa com sugestões em tempo real, roleta "Não sabes o que ver?"
-- **Contas** — registo e login guardados localmente no navegador (sem servidor), com edição de perfil (renomear, mudar password, eliminar conta)
+- **Contas** — email e palavra-passe, com a lista sincronizada entre dispositivos (Supabase). As contas antigas, só do navegador, passam para a nova ao registar
+- **Memórias** — os filmes que não queres esquecer: escolhes a cena, escreves a frase que fica em legenda e arrumas por secções tuas ("Menace", "Chorei"...). Dá para rever uma ao calhas, guardar como imagem e partilhar uma secção por link
 - **A Minha Lista** — watchlist (por ver), "a ver" e histórico de vistos, com avaliação em estrelas (por série inteira ou por episódio) e notas pessoais
 - **Perfil** — diário cronológico do que foi visto, recap do ano, conquistas/badges e recomendações a partir dos géneros mais bem avaliados
 - **Séries** — acompanhamento de visionamento por episódio e por temporada, com calendário de próximos episódios (até um ano para trás/frente) das séries na watchlist
 - **Estatísticas** — total visto, tempo visto, avaliação média, géneros favoritos, distribuição de avaliações, atividade por ano, conquistas/badges de gamificação
 - **Ficha de filme/série** — sinopse, elenco (com página do ator), trailer, onde assistir (streaming/aluguer/compra em Portugal), recomendações semelhantes
-- **Clássicos Grátis** — filmes de domínio público reproduzíveis diretamente no site, 100% legal
-- **Comentários** — reviews públicas por filme/série, partilhadas entre todos os visitantes (base de dados Supabase)
+- **Clássicos grátis** — filmes de domínio público reproduzíveis diretamente no site, 100% legal
+- **Comentários** — públicos, para quem tem conta; cada pessoa pode apagar os seus
 - **Listas Curadas** — seleções temáticas feitas à mão (Cinema Português, Terror, Família, Ficção Científica, Cult Classics)
 - **Quiz "Adivinha o Filme"** — jogo de trivia com arte textless/cenas dos filmes (nunca o poster com o título escrito)
 - **Listas partilháveis** — gera um link para partilhares a tua watchlist com qualquer pessoa (base de dados Supabase)
@@ -43,14 +44,15 @@ A key da TMDb **nunca chega ao browser**. O frontend chama `/api/tmdb?path=...` 
 
 `.env.local` está no `.gitignore` — nunca é enviado para o GitHub.
 
-### Ativar os comentários (opcional)
+### Contas, memórias e comentários (Supabase)
 
-Os comentários e as listas partilháveis precisam de uma base de dados partilhada — sem isto, essas secções mostram uma mensagem a dizer que estão por configurar, mas o resto do site funciona normalmente. Ao contrário da key da TMDb, a key "anon" do Supabase é **suposta** ser pública no frontend (a proteção real é feita por Row Level Security no lado do Supabase), por isso não precisa de passar por nenhum proxy.
+1. No [Supabase](https://supabase.com), abre o projeto (ou cria um) e em **SQL Editor** cola o `supabase-setup.sql` todo e carrega em **Run**. As tabelas começam todas por `cinelista_`, por isso podem viver num projeto com outros sites
+2. Em **Authentication → Sign In / Providers → Email**, desliga **Confirm email**. O email incluído no Supabase só chega a membros da equipa do projeto, por isso com a confirmação ligada ninguém consegue acabar o registo. Sem ela, os emails não são verificados
+3. Se usares outro projeto, põe o URL e a chave pública em `js/config.js`. Nunca a `service_role` nem uma secret key
 
-1. Cria conta grátis em [supabase.com](https://supabase.com) e cria um novo projeto
-2. Vai a **SQL Editor** → New query → cola o conteúdo de `supabase-setup.sql` → Run (isto cria as tabelas)
-3. Vai a **Settings → API** e copia o "Project URL" e a chave "anon public"
-4. Copia `supabase-config.example.js` para `supabase-config.js` e cola essas duas credenciais
+**Recuperar a palavra-passe** precisa de um serviço de email: configura SMTP em **Authentication → Emails**, junta o endereço do site a **URL Configuration → Redirect URLs** e põe `passwordReset: true` em `js/config.js`.
+
+Com `url` e `key` vazios o site funciona na mesma, mas as contas ficam só no navegador, sem comentários nem partilha.
 
 ## Publicar na Vercel
 
@@ -76,8 +78,10 @@ api/_tmdbProxy.js           Lógica partilhada entre api/tmdb.js e o dev-server.
 dev-server.js               Servidor de desenvolvimento local (serve o site + as rotas /api, sem dependências)
 package.json                Metadados do projeto e scripts (`npm run dev`)
 .env.local.example          Modelo do ficheiro com a API key da TMDb (copiar para .env.local)
-supabase-config.example.js  Modelo do ficheiro de configuração do Supabase (copiar para supabase-config.js, opcional)
-supabase-setup.sql          Script SQL para criar as tabelas no Supabase
+js/config.js                Projeto Supabase usado pelas contas (só a chave pública)
+js/cloud.js                 Sincronização da conta entre dispositivos
+js/memories.js              Memórias e secções
+supabase-setup.sql          Tabelas e regras de acesso no Supabase
 manifest.json               Manifesto da PWA
 sw.js                       Service worker (cache offline)
 icon.svg / icons/           Ícones da aplicação
@@ -93,4 +97,4 @@ O site já está preparado com espaço reservado para Google AdSense e banner de
 
 ## Aviso legal
 
-Este produto usa a API da TMDb mas não é endossado ou certificado pela TMDb. Os "Clássicos Grátis" são exclusivamente filmes de domínio público (direitos de autor expirados), disponibilizados legalmente através do Internet Archive.
+Este produto usa a API da TMDb mas não é endossado ou certificado pela TMDb. Os "Clássicos grátis" são exclusivamente filmes de domínio público (direitos de autor expirados), disponibilizados legalmente através do Internet Archive.

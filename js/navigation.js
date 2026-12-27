@@ -3,7 +3,7 @@
 // o Descobrir — "shared" fica de fora de propósito (é ativada diretamente por loadSharedListFromUrl
 // a partir de um link com ?list=, nunca por showView, por isso nunca aqui chega a ser gravada).
 const LAST_VIEW_KEY = "cinelista_last_view";
-const RESTORABLE_VIEWS = ["discover", "watchlist", "extras", "stats", "profile", "calendar"];
+const RESTORABLE_VIEWS = ["discover", "watchlist", "memories", "extras", "stats", "profile", "calendar"];
 
 function showView(viewName) {
   state.view = viewName;
@@ -13,8 +13,9 @@ function showView(viewName) {
 
   navLinks.forEach((link) => link.classList.toggle("active", link.dataset.view === viewName));
 
-  typeTabs.classList.toggle("hidden", viewName !== "discover");
-  searchForm.classList.toggle("hidden", viewName !== "discover");
+  // Ao sair de uma lista partilhada, recarregar já não deve voltar a ela.
+  if (new URLSearchParams(location.search).has("list")) history.replaceState(null, "", location.pathname);
+  window.scrollTo(0, 0);
 
   refreshCurrentView();
 }
@@ -22,6 +23,7 @@ function showView(viewName) {
 function refreshCurrentView() {
   if (state.view === "discover") loadDiscover();
   else if (state.view === "watchlist") renderWatchlistView();
+  else if (state.view === "memories") renderMemoriesView();
   else if (state.view === "stats") renderStatsView();
   else if (state.view === "profile") renderProfileView();
   else if (state.view === "extras") renderExtrasView();

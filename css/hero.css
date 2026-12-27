@@ -1,31 +1,19 @@
 main {
-  max-width: 1300px;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 1.6rem 2rem 3rem;
 }
 
-/* Hero — marquee */
+/* Destaque, no formato largo de um ecrã de cinema */
 .hero {
   position: relative;
-  border-radius: 10px;
+  border-radius: 4px;
   overflow: hidden;
   margin-bottom: 2rem;
-  height: 420px;
-  border-top: 6px solid var(--bg-alt);
-}
-
-.hero::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-  z-index: 2;
-  background-image: radial-gradient(circle, var(--green) 1.5px, transparent 1.6px);
-  background-size: 14px 6px;
-  background-position: 4px 0;
-  opacity: 0.9;
+  aspect-ratio: 2.39;
+  max-height: 520px;
+  min-height: 400px;
+  width: 100%;
 }
 
 .hero-backdrop-wrap {
@@ -50,14 +38,14 @@ main {
 .hero-gradient {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(11, 14, 20, 0.97) 0%, rgba(11, 14, 20, 0.6) 55%, rgba(11, 14, 20, 0.18) 100%),
-    linear-gradient(0deg, rgba(11, 14, 20, 0.92) 0%, transparent 42%);
+  background: linear-gradient(90deg, rgba(8, 20, 22, 0.97) 0%, rgba(8, 20, 22, 0.6) 55%, rgba(8, 20, 22, 0.18) 100%),
+    linear-gradient(0deg, rgba(8, 20, 22, 0.92) 0%, transparent 42%);
 }
 
 .hero-info {
   position: relative;
   z-index: 1;
-  max-width: 560px;
+  max-width: 640px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -69,30 +57,21 @@ main {
 
 /* O hero é sempre um fotograma escurecido por um scrim fixo (.hero-gradient, ver acima) —
    isso não muda com o tema da página, por isso o texto por cima também fica sempre fixo nos
-   tons "de sala escura", em vez de var(--text)/var(--green): no tema claro esses tokens ficam
+   tons "de sala escura", em vez de var(--text)/var(--accent): no tema claro esses tokens ficam
    escuros para se lerem bem no papel creme, e ficavam ilegíveis sobre este scrim escuro. */
-.hero-tag {
-  color: #F2B705;
-  font-family: var(--font-body);
-  font-weight: 800;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 1.6px;
-}
-
 .hero-title {
-  color: #F3EEE1;
+  color: #EAF2EE;
   font-family: var(--font-display);
-  font-style: italic;
-  font-size: 2.6rem;
-  font-weight: 600;
-  line-height: 1.08;
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 0.98;
+  text-wrap: balance;
 }
 
 .hero-overview {
-  color: #C7CCDA;
-  font-size: 0.92rem;
-  line-height: 1.55;
+  color: #C6D5D2;
+  font-size: 1.05rem;
+  line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -110,18 +89,21 @@ main {
 }
 
 .hero-actions .btn-primary {
-  background: #F2B705;
-  color: #1A1200;
+  background: #FFDF57;
+  color: #1C1B0B;
+}
+
+.hero-actions .btn-primary {
+  border-color: #FFDF57;
 }
 
 .hero-actions .btn-outline {
-  border-color: #F2B705;
-  color: #F2B705;
+  border-color: rgba(234, 242, 238, 0.55);
+  color: #EAF2EE;
 }
 
 .hero-actions .btn-outline:hover {
-  background: #F2B705;
-  color: #1A1200;
+  border-color: #EAF2EE;
 }
 
 .hero-dots {
@@ -131,22 +113,20 @@ main {
 }
 
 .hero-dot {
-  width: 22px;
-  height: 3px;
-  border-radius: 2px;
+  width: 28px;
+  height: 20px;
   border: none;
   padding: 0;
-  background: rgba(243, 238, 225, 0.3);
+  background: linear-gradient(rgba(234, 242, 238, 0.35), rgba(234, 242, 238, 0.35)) center / 100% 4px no-repeat;
   cursor: pointer;
-  transition: background 0.2s;
 }
 
 .hero-dot:hover {
-  background: rgba(243, 238, 225, 0.55);
+  background-image: linear-gradient(rgba(234, 242, 238, 0.7), rgba(234, 242, 238, 0.7));
 }
 
 .hero-dot.active {
-  background: #F2B705;
+  background-image: linear-gradient(#FFDF57, #FFDF57);
 }
 
 /* Setas para navegar manualmente entre os destaques do hero — discretas por omissão, bem
@@ -154,17 +134,16 @@ main {
    fixo com desfoque, porque ficam em cima de uma imagem de cor imprevisível). */
 .hero-arrow {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  bottom: 1.6rem;
   z-index: 2;
   width: 40px;
   height: 40px;
   border-radius: 50%;
   border: none;
-  background: rgba(11, 14, 20, 0.5);
+  background: rgba(8, 20, 22, 0.5);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
-  color: #F3EEE1;
+  color: #EAF2EE;
   font-size: 1.4rem;
   line-height: 1;
   cursor: pointer;
@@ -173,23 +152,31 @@ main {
 }
 
 .hero-arrow-prev {
-  left: 1rem;
+  right: 4.6rem;
 }
 
 .hero-arrow-next {
-  right: 1rem;
+  right: 1.6rem;
 }
 
 .hero-arrow:hover {
   opacity: 1;
-  background: rgba(11, 14, 20, 0.75);
+  background: rgba(8, 20, 22, 0.75);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
+  main {
+    padding: 1.1rem 1rem 6.5rem;
+  }
+  .hero {
+    aspect-ratio: auto;
+    height: 430px;
+  }
+  .hero-info {
+    padding: 1.3rem;
+  }
   .hero-arrow {
-    width: 32px;
-    height: 32px;
-    font-size: 1.1rem;
+    display: none;
   }
 }
 

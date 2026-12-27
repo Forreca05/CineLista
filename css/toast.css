@@ -1,12 +1,12 @@
 /* ---------- Notificações rápidas (toast) ---------- */
 .toast-container {
   position: fixed;
-  bottom: 1.5rem;
+  top: 5rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 200;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 0.6rem;
   align-items: center;
   pointer-events: none;
@@ -16,17 +16,21 @@
 .toast {
   background: var(--card);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--blue);
+  border-left: 4px solid var(--link);
   border-radius: 8px;
   padding: 0.8rem 1.1rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--text);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(-8px);
   transition: opacity 0.25s ease, transform 0.25s ease;
   width: 100%;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  pointer-events: auto;
 }
 
 .toast.show {
@@ -35,15 +39,19 @@
 }
 
 .toast-success {
-  border-left-color: var(--green);
+  border-left-color: var(--accent);
 }
 
 .toast-error {
-  border-left-color: var(--orange);
+  border-left-color: var(--hot);
 }
 
-@media (max-width: 600px) {
-  .toast-container {
-    bottom: 1rem;
-  }
+
+.toast-action {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
 }

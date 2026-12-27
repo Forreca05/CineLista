@@ -1,38 +1,66 @@
-:root {
-  --bg: #0B0E14;
-  --bg-alt: #12161F;
-  --card: #171C27;
-  --card-hover: #1E2532;
-  --text: #F3EEE1;
-  --text-dim: #97A0B3;
-  --text-dimmer: #5A6274;
-  --orange: #E23744;      /* velvet — personal ratings, warnings, delete */
-  --green: #F2B705;        /* marquee gold — primary actions, active states */
-  --blue: #4FA8D8;         /* stub blue — links, algorithmic rating */
-  --border: #262D3B;
+/* Barlow, alojada aqui para o site não depender do Google Fonts (licença OFL em fonts/LICENSE) */
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("../fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("../fonts/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-style: italic; font-display: swap; src: url("../fonts/barlow-latin-500-italic.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("../fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url("../fonts/barlow-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url("../fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("../fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
 
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
-  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+/* Escuro: o verde-petróleo de uma sala às escuras, com o amarelo das legendas como única cor forte. */
+:root {
+  color-scheme: dark;
+  --bg: #0F2225;
+  --bg-alt: #142B2F;
+  --card: #1B383C;
+  --card-hover: #244549;
+  --text: #EAF2EE;
+  --text-dim: #A9BFBC;
+  --text-dimmer: #87A09D;
+  --accent: #FFDF57;       /* amarelo-legenda: ações e estado ativo */
+  --on-accent: #1C1B0B;
+  --hot: #FF7F68;          /* avaliações pessoais, avisos, apagar */
+  --on-hot: #2A0B05;
+  --link: #8ACBE6;
+  --border: #2D5056;
+
+  --subtitle: #FFE45C;     /* a cor da legenda não muda com o tema: está sempre sobre uma imagem */
+  --s0: #FFDF57;
+  --s1: #7FC4F0;
+  --s2: #FF8F7A;
+  --s3: #8EDBA6;
+  --s4: #F3A6D0;
+  --s5: #D8C3A0;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-body);
 }
 
-/* Tema claro — "foyer de cinema" de dia: papel creme em vez de sala escura, com os mesmos
-   acentos (velvet/marquee/stub) aprofundados o suficiente para continuarem legíveis em fundo
-   claro (tanto como texto sobre o papel, como sob o texto quase-preto dos botões). O tema
-   aplica-se via [data-theme] em vez de só prefers-color-scheme porque há um botão para o
-   utilizador escolher — o script inline no <head> decide o valor inicial (guardado ou SO). */
+/* Claro: o ecrã branco antes de o filme começar. O acento passa a petróleo, porque amarelo
+   sobre fundo claro não se lê. */
 :root[data-theme="light"] {
-  --bg: #F6F2E9;
-  --bg-alt: #EDE6D4;
-  --card: #FFFFFF;
-  --card-hover: #F1EAD9;
-  --text: #221C13;
-  --text-dim: #6B6255;
-  --text-dimmer: #857A65;
-  --orange: #C4202D;
-  --green: #8A6400;
-  --blue: #146D96;
-  --border: #E0D8C3;
+  color-scheme: light;
+  --bg: #E6EEEA;
+  --bg-alt: #DAE5E0;
+  --card: #F6FAF8;
+  --card-hover: #EAF2EE;
+  --text: #10292C;
+  --text-dim: #405759;
+  --text-dimmer: #526869;
+  --accent: #0D5862;
+  --on-accent: #F6FAF8;
+  --hot: #B2361D;
+  --on-hot: #FFF6F3;
+  --link: #0F628A;
+  --border: #BCCDC8;
+
+  --s0: #8A6A00;
+  --s1: #1B6A9C;
+  --s2: #B2361D;
+  --s3: #23713D;
+  --s4: #A0336F;
+  --s5: #76582A;
 }
 
 * {
@@ -43,12 +71,46 @@
 
 body {
   font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
 }
 
-a {
-  color: var(--blue);
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
+a {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.i {
+  width: 1.25em;
+  height: 1.25em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

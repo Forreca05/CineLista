@@ -79,11 +79,11 @@ function renderContinueWatching() {
     card.className = "continue-card";
     card.innerHTML = `
       <div class="continue-thumb">
-        <img src="${posterUrl(item.poster_path)}" alt="${item.title}" loading="lazy">
-        <button class="icon-btn watched-btn" title="Marcar como visto">👁</button>
+        <img src="${posterUrl(item.poster_path)}" alt="" loading="lazy">
+        <button class="icon-btn watched-btn" title="Marcar como visto" aria-label="Marcar como visto">${icon("eye")}</button>
       </div>
       <div class="continue-body">
-        <div class="continue-title">${item.title}</div>
+        <div class="continue-title">${escapeHtml(item.title)}</div>
         <div class="continue-meta">${item.episodes.length}/${item.totalEpisodes} episódios</div>
         <div class="continue-bar"><div class="continue-bar-fill" style="width:${pct}%"></div></div>
       </div>
@@ -166,11 +166,11 @@ function showHeroSlide(index, { instant = false } = {}) {
     heroBackdrop.src = `${TMDB_BACKDROP_URL}${raw.backdrop_path}`;
     heroTitle.textContent = heroItem.title;
     heroOverview.textContent = raw.overview || "";
-    heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, type) ? "✓ Na watchlist" : "+ Watchlist";
+    heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, type) ? "Na lista" : "Quero ver";
     heroDetailsBtn.onclick = () => openModal(heroItem.id, type);
     heroWatchlistBtn.onclick = () => {
       toggleWatchlist(heroItem);
-      heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, type) ? "✓ Na watchlist" : "+ Watchlist";
+      heroWatchlistBtn.textContent = isInWatchlist(heroItem.id, type) ? "Na lista" : "Quero ver";
     };
     document.querySelectorAll("#hero-dots .hero-dot").forEach((d, i) => d.classList.toggle("active", i === index));
   };
@@ -223,17 +223,17 @@ async function loadRows() {
     state.type === "movie"
       ? [
           renderHero("/trending/movie/day"),
-          renderRow("Em Cartaz (cinemas em Portugal)", "/movie/now_playing", { region: "PT" }),
+          renderRow("Nos cinemas em Portugal", "/movie/now_playing", { region: "PT" }),
           renderRow("Filmes populares", "/movie/popular"),
           renderRow("Mais bem avaliados", "/movie/top_rated"),
           renderRow("Em tendência esta semana", "/trending/movie/week"),
-          renderRow("Em Breve nos Cinemas", "/movie/upcoming", { region: "PT" }),
+          renderRow("Em breve nos cinemas", "/movie/upcoming", { region: "PT" }),
         ]
       : state.type === "tv"
       ? [
           renderHero("/trending/tv/day"),
-          renderRow("No Ar Agora", "/tv/on_the_air"),
-          renderRow("A Estrear Hoje", "/tv/airing_today"),
+          renderRow("No ar agora", "/tv/on_the_air"),
+          renderRow("A estrear hoje", "/tv/airing_today"),
           renderRow("Séries populares", "/tv/popular"),
           renderRow("Séries mais bem avaliadas", "/tv/top_rated"),
           renderRow("Em tendência esta semana", "/trending/tv/week"),
@@ -300,7 +300,7 @@ async function loadGrid(append = false) {
 
     loadMoreBtn.classList.toggle("hidden", state.page >= state.totalPages);
   } catch (err) {
-    if (!append) grid.innerHTML = `<div class="empty-state">Ocorreu um erro ao carregar dados. Verifica a tua API key.</div>`;
+    if (!append) grid.innerHTML = `<div class="empty-state">Não foi possível carregar os títulos. Recarrega a página para tentar outra vez.</div>`;
     console.error(err);
   } finally {
     loading.classList.add("hidden");
@@ -320,6 +320,7 @@ async function loadDiscover() {
   populateProviderFilter();
   renderContinueWatching();
   renderRecentlyViewed();
+  renderMemoryRecall();
 
   const filtering = isFiltering();
   hero.classList.toggle("hidden", filtering);
@@ -359,6 +360,8 @@ let suggestDebounce;
 searchInput.addEventListener("input", () => {
   clearTimeout(searchDebounce);
   searchDebounce = setTimeout(() => {
+    // Noutras vistas só se mostram sugestões; sair da página a meio de escrever seria brusco.
+    if (state.view !== "discover") return;
     state.query = searchInput.value.trim();
     loadDiscover();
   }, 400);
@@ -372,37 +375,38 @@ searchInput.addEventListener("input", () => {
   suggestDebounce = setTimeout(() => loadSuggestions(q), 250);
 });
 
+// Pesquisa filmes e séries de uma vez (as sugestões e as memórias não obrigam a escolher o tipo).
+async function searchTitles(query) {
+  const data = await tmdbFetch("/search/multi", { query, page: 1 });
+  return (data.results || [])
+    .filter((r) => r.media_type === "movie" || r.media_type === "tv")
+    .map((r) => ({ ...itemFromApiResult(r, r.media_type), backdrop_path: r.backdrop_path }));
+}
+
 async function loadSuggestions(query) {
   try {
-    const data = await tmdbFetch(`/search/${apiType()}`, { query, page: 1 });
-    let results = (data.results || []).slice(0, 5);
-    if (state.type === "anime") results = (data.results || []).filter(isAnimeResult).slice(0, 5);
-    if (!results.length) {
-      searchSuggestions.classList.add("hidden");
-      return;
-    }
+    const results = (await searchTitles(query)).slice(0, 6);
+    if (searchInput.value.trim() !== query) return; // já se escreveu outra coisa entretanto
+    searchSuggestions.classList.toggle("hidden", !results.length);
     searchSuggestions.innerHTML = results
-      .map((r) => {
-        const title = r.title || r.name;
-        const year = (r.release_date || r.first_air_date || "").slice(0, 4);
-        return `
-          <div class="suggestion-item" data-id="${r.id}">
-            <img src="${posterUrl(r.poster_path)}" alt="${title}">
-            <div>
-              <div class="suggestion-title">${title}</div>
-              <div class="suggestion-year">${year || "-"}</div>
-            </div>
-          </div>
-        `;
-      })
+      .map(
+        (r) => `
+          <button class="suggestion-item" type="button">
+            <img src="${posterUrl(r.poster_path)}" alt="">
+            <span>
+              <span class="suggestion-title">${escapeHtml(r.title)}</span>
+              <span class="suggestion-year">${r.type === "tv" ? "Série" : "Filme"}${r.release_date ? `, ${escapeHtml(r.release_date.slice(0, 4))}` : ""}</span>
+            </span>
+          </button>
+        `
+      )
       .join("");
-    searchSuggestions.querySelectorAll(".suggestion-item").forEach((el) => {
+    searchSuggestions.querySelectorAll(".suggestion-item").forEach((el, i) => {
       el.addEventListener("click", () => {
         searchSuggestions.classList.add("hidden");
-        openModal(Number(el.dataset.id), apiType());
+        openModal(results[i].id, results[i].type);
       });
     });
-    searchSuggestions.classList.remove("hidden");
   } catch (err) {
     console.error(err);
   }
@@ -417,13 +421,14 @@ searchForm.addEventListener("submit", (e) => {
   clearTimeout(searchDebounce);
   searchSuggestions.classList.add("hidden");
   state.query = searchInput.value.trim();
-  loadDiscover();
+  if (state.view === "discover") loadDiscover();
+  else showView("discover");
 });
 
 randomPickBtn.addEventListener("click", async () => {
   if (!hasValidApiKey()) return;
   randomPickBtn.disabled = true;
-  randomPickBtn.textContent = "🎲 A escolher...";
+  randomPickBtn.textContent = "A escolher...";
   try {
     const type = apiType();
     const page = Math.floor(Math.random() * 10) + 1;
@@ -444,7 +449,7 @@ randomPickBtn.addEventListener("click", async () => {
     console.error(err);
   } finally {
     randomPickBtn.disabled = false;
-    randomPickBtn.textContent = "🎲 Não sabes o que ver?";
+    randomPickBtn.textContent = "Escolhe por mim";
   }
 });
 

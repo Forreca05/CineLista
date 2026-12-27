@@ -31,7 +31,7 @@ async function loadQuizQuestion() {
     const quizImagePath = await pickQuizImagePath(correct);
     renderQuizQuestion(correct, picks, quizImagePath);
   } catch (err) {
-    container.innerHTML = `<div class="empty-state">Erro ao carregar o quiz. Verifica a tua API key.</div>`;
+    container.innerHTML = `<div class="empty-state">Erro ao carregar o quiz. Recarrega a página para tentar outra vez.</div>`;
     console.error(err);
   }
 }
@@ -43,7 +43,7 @@ async function loadQuizQuestion() {
 // filme sem imagens alternativas — é que se usa mesmo o poster normal.
 async function pickQuizImagePath(movie) {
   try {
-    const images = await tmdbFetch(`/movie/${movie.id}/images`);
+    const images = await tmdbFetch(`/movie/${movie.id}/images`, { include_image_language: "null" });
     const textlessPoster = (images.posters || []).find((p) => !p.iso_639_1);
     if (textlessPoster) return textlessPoster.file_path;
   } catch (err) {
@@ -61,10 +61,10 @@ function renderQuizQuestion(correct, options, imagePath) {
     <img class="quiz-poster" src="${posterUrl(imagePath)}" alt="Imagem do filme a adivinhar">
     <div class="quiz-options">
       ${shuffled
-        .map((m) => `<button class="quiz-option-btn" data-id="${m.id}" data-correct="${m.id === correct.id}">${m.title}</button>`)
+        .map((m) => `<button class="quiz-option-btn" data-id="${m.id}" data-correct="${m.id === correct.id}">${escapeHtml(m.title)}</button>`)
         .join("")}
     </div>
-    <button id="quiz-next-btn" class="btn-primary quiz-next-btn hidden">Próxima pergunta →</button>
+    <button id="quiz-next-btn" class="btn-primary quiz-next-btn hidden">Próxima pergunta</button>
   `;
 
   container.querySelectorAll(".quiz-option-btn").forEach((btn) => {

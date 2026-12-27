@@ -33,7 +33,7 @@
   border: 2px solid var(--border);
   color: var(--text-dimmer);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -53,8 +53,8 @@
 }
 
 .profile-badges-chip.has-unlocked {
-  border-color: var(--green);
-  color: var(--green);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .profile-badges-popover {
@@ -104,12 +104,12 @@
 }
 
 .profile-badges-popover-name {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   font-weight: 700;
 }
 
 .profile-badges-popover-desc {
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   color: var(--text-dim);
 }
 
@@ -117,19 +117,10 @@
   min-width: 0;
 }
 
-.profile-header-eyebrow {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 1.5px;
-  color: var(--green);
-  margin-bottom: 0.3rem;
-}
-
 .profile-header-name {
   font-family: var(--font-display);
-  font-size: 1.7rem;
+  font-size: 2.6rem;
+  line-height: 1;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -145,26 +136,14 @@
 }
 
 .profile-recap-cards .stat-card {
-  position: relative;
   align-items: flex-start;
-  text-align: left;
-  gap: 0.15rem;
-  padding-top: 1.6rem;
 }
 
 /* Ao contrário das Estatísticas (só números), estes cartões também mostram texto — género,
    título — que pode ser comprido; um tamanho fixo de 1.9rem transbordava em ecrãs estreitos. */
 .profile-recap-cards .stat-number {
-  font-size: clamp(1.1rem, 4.2vw, 1.9rem);
-  line-height: 1.2;
-}
-
-.stat-card-icon {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  font-size: 1.1rem;
-  opacity: 0.7;
+  font-size: clamp(1.7rem, 4.2vw, 2.6rem);
+  line-height: 1.05;
 }
 
 /* Diário: cada entrada tem um marcador ligado a uma linha vertical contínua, para se ler
@@ -187,9 +166,7 @@
 .diary-month-label {
   position: relative;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 0.95rem;
   color: var(--text-dimmer);
   margin: 1.6rem 0 0.6rem;
 }
@@ -214,8 +191,8 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 3px var(--bg-alt);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg);
 }
 
 .diary-entry-poster {
@@ -237,20 +214,20 @@
 
 .diary-entry-title {
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 1.02rem;
 }
 
 .diary-entry-meta {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   color: var(--text-dim);
   font-family: var(--font-mono);
 }
 
 .diary-entry-rating {
-  color: var(--orange);
+  color: var(--hot);
   letter-spacing: 1px;
 }
 
@@ -260,8 +237,7 @@
 
 .diary-entry-note {
   color: var(--text-dim);
-  font-size: 0.8rem;
-  font-style: italic;
+  font-size: 0.92rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

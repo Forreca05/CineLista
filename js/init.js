@@ -1,6 +1,10 @@
 // ---------- Arranque ----------
 async function init() {
   refreshAuthUI();
+  resumeCloudSession().catch((err) => {
+    console.error(err);
+    setSyncState("offline");
+  });
   await checkApiConfigured();
   await loadGenres();
 

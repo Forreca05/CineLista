@@ -95,24 +95,20 @@ function renderProfileRecap(data) {
 
   document.getElementById("profile-recap-cards").innerHTML = `
     <div class="stat-card">
-      <span class="stat-card-icon">🎬</span>
       <span class="stat-number">${watchedThisYear.length}</span>
       <span class="stat-label">Vistos em ${year}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-card-icon">⏱️</span>
       <span class="stat-number">${minutes ? Math.round(minutes / 60) + "h" : "0h"}</span>
       <span class="stat-label">Tempo visto</span>
     </div>
     <div class="stat-card">
-      <span class="stat-card-icon">🎭</span>
       <span class="stat-number">${topGenre ? topGenre[0] : "-"}</span>
       <span class="stat-label">Género do ano</span>
     </div>
     <div class="stat-card">
-      <span class="stat-card-icon">⭐</span>
       <span class="stat-number">${topRated ? "★".repeat(topRated.rating) : "-"}</span>
-      <span class="stat-label">${topRated ? topRated.title : "Melhor avaliação"}</span>
+      <span class="stat-label">${topRated ? escapeHtml(topRated.title) : "Melhor avaliação"}</span>
     </div>
   `;
 }
@@ -146,14 +142,14 @@ function renderProfileDiary(data) {
       item.type === "tv" && !isEntryFullyWatched(item)
         ? `<span class="diary-entry-progress">${item.episodes?.length || 0}/${item.totalEpisodes || "?"} ep.</span>`
         : "";
-    const noteHtml = item.note ? `<div class="diary-entry-note">"${item.note}"</div>` : "";
+    const noteHtml = item.note ? `<div class="diary-entry-note">${escapeHtml(item.note)}</div>` : "";
     const relative = calendarRelativeLabel(todayKey, date.toISOString().slice(0, 10));
     html += `
       <div class="diary-entry" data-id="${item.id}" data-type="${item.type}">
         <span class="diary-entry-dot"></span>
-        <img class="diary-entry-poster" src="${posterUrl(item.poster_path)}" alt="${item.title}" loading="lazy">
+        <img class="diary-entry-poster" src="${posterUrl(item.poster_path)}" alt="" loading="lazy">
         <div class="diary-entry-body">
-          <div class="diary-entry-title">${item.title}</div>
+          <div class="diary-entry-title">${escapeHtml(item.title)}</div>
           <div class="diary-entry-meta">
             <span>${date.toLocaleDateString("pt-PT", { day: "2-digit", month: "short" })} · ${relative}</span>
             ${ratingHtml}

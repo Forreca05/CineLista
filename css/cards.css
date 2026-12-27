@@ -1,20 +1,27 @@
-/* Card — punched ticket stub */
+/* Cartão: o poster fala por si, com o título por baixo sem caixa à volta */
 .card {
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--card);
-  transition: transform 0.2s, box-shadow 0.2s;
   position: relative;
-}
-
-.card:hover {
-  transform: translateY(-6px) scale(1.02);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  min-width: 0;
 }
 
 .card-poster-wrap {
   position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.card-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
   cursor: pointer;
+}
+
+.card-open:focus-visible {
+  outline-offset: -3px;
 }
 
 .card img {
@@ -22,30 +29,11 @@
   aspect-ratio: 2 / 3;
   object-fit: cover;
   display: block;
-  background: var(--card);
 }
 
-/* the tear seam between poster and info strip: two punched notches + dashed perforation */
-.card-poster-wrap::before,
-.card-poster-wrap::after {
-  content: "";
-  position: absolute;
-  bottom: -7px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--bg);
-  z-index: 1;
+.card:hover .card-poster-wrap {
+  box-shadow: 0 0 0 3px var(--accent);
 }
-
-.card-poster-wrap::before {
-  left: -7px;
-}
-
-.card-poster-wrap::after {
-  right: -7px;
-}
-
 
 .card-actions {
   position: absolute;
@@ -68,14 +56,12 @@
    têm cores fixas em vez de seguirem --text/--card do tema — no tema claro, --text é escuro,
    e ficava um "+"/"✓" escuro em cima de um círculo também escuro: praticamente invisível. */
 .icon-btn {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: none;
-  background: rgba(11, 14, 20, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  color: #F3EEE1;
+  background: rgba(8, 20, 22, 0.78);
+  color: #EAF2EE;
   cursor: pointer;
   font-size: 0.95rem;
   display: flex;
@@ -84,29 +70,26 @@
 }
 
 .icon-btn.active {
-  background: var(--green);
-  color: #1A1200;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .icon-btn.remove {
-  background: rgba(11, 14, 20, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(8, 20, 22, 0.78);
 }
 
 .icon-btn.remove:hover {
-  background: var(--orange);
-  color: #1A0508;
+  background: var(--hot);
+  color: var(--on-hot);
 }
 
 .card-info {
-  padding: 0.7rem 0.65rem 0.55rem;
-  border-top: 1px dashed var(--border);
+  padding: 0.55rem 0 0;
 }
 
 .card-title {
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.98rem;
+  font-weight: 600;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -115,7 +98,7 @@
 
 .card-meta {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   color: var(--text-dim);
   margin-top: 0.3rem;
   display: flex;
@@ -123,19 +106,39 @@
 }
 
 .rating {
-  color: var(--blue);
+  color: var(--link);
 }
 
 .card-user-rating {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--orange);
+  font-size: 0.85rem;
+  color: var(--hot);
   margin-top: 0.25rem;
 }
 
 .empty-state {
-  text-align: center;
-  padding: 3rem;
+  padding: 2.5rem 0;
   color: var(--text-dim);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.empty-state > p {
+  flex-basis: 100%;
+  font-size: 1.1rem;
+}
+
+.grid > .empty-state {
+  grid-column: 1 / -1;
+}
+
+/* Sem rato não há "passar por cima": as ações ficam sempre à vista. */
+@media (hover: none) {
+  .card-actions {
+    opacity: 1;
+    padding: 0.3rem;
+  }
 }
 

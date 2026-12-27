@@ -42,20 +42,20 @@
 }
 
 .quiz-option-btn:hover:not(:disabled) {
-  border-color: var(--green);
+  border-color: var(--accent);
 }
 
 .quiz-option-btn.correct {
-  background: var(--green);
-  color: #1A1200;
-  border-color: var(--green);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
   font-weight: 700;
 }
 
 .quiz-option-btn.wrong {
-  background: var(--orange);
-  color: #1A0508;
-  border-color: var(--orange);
+  background: var(--hot);
+  color: var(--on-hot);
+  border-color: var(--hot);
   font-weight: 700;
 }
 

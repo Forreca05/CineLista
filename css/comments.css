@@ -17,8 +17,7 @@
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 0.85rem;
-  outline: none;
+  font-size: 0.95rem;
 }
 
 .comment-form textarea {
@@ -28,7 +27,7 @@
 
 .comment-form input:focus,
 .comment-form textarea:focus {
-  border-color: var(--green);
+  border-color: var(--accent);
 }
 
 .comment-submit-btn {
@@ -58,25 +57,25 @@
 .comment-author {
   font-weight: 700;
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .comment-rating {
   font-family: var(--font-mono);
-  color: var(--orange);
-  font-size: 0.78rem;
+  color: var(--hot);
+  font-size: 0.95rem;
 }
 
 .comment-date {
   font-family: var(--font-mono);
   color: var(--text-dimmer);
-  font-size: 0.72rem;
+  font-size: 0.95rem;
   margin-left: auto;
 }
 
 .comment-body {
   color: var(--text-dim);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   line-height: 1.5;
 }
 

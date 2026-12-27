@@ -13,30 +13,29 @@
   background: var(--card);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: 1rem;
   cursor: pointer;
-  outline: none;
 }
 
 .filter-bar select:focus {
-  border-color: var(--green);
+  border-color: var(--accent);
 }
 
 .load-more {
   display: block;
-  margin: 1.5rem auto 0;
-  width: auto;
+  margin: 2rem auto 0;
 }
 
 /* Filas horizontais */
 .row-section {
-  margin-bottom: 2.2rem;
+  margin-bottom: 2.6rem;
 }
 
 .row-title {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
   margin-bottom: 0.9rem;
 }
 
@@ -44,7 +43,8 @@
   display: flex;
   gap: 1rem;
   overflow-x: auto;
-  padding-bottom: 0.6rem;
+  padding: 4px 4px 0.8rem;
+  margin: 0 -4px;
   scrollbar-width: thin;
 }
 
@@ -58,12 +58,12 @@
 }
 
 .row-scroll .card {
-  flex: 0 0 160px;
+  flex: 0 0 170px;
 }
 
 /* Skeletons */
 .skeleton-card {
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
   background: var(--card);
 }
@@ -87,3 +87,21 @@
   100% { background-position: -200% 0; }
 }
 
+
+.row-scroll .skeleton-card {
+  flex: 0 0 170px;
+}
+
+@media (max-width: 760px) {
+  .row-scroll .card,
+  .row-scroll .skeleton-card {
+    flex-basis: 132px;
+  }
+  .filter-bar select {
+    flex: 1 1 45%;
+    min-width: 0;
+  }
+  .filter-bar .btn-outline {
+    flex: 1 1 45%;
+  }
+}

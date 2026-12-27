@@ -1,82 +1,61 @@
-// ---------- Comentários / reviews partilhados (Supabase) ----------
-function hasValidSupabase() {
-  return (
-    typeof SUPABASE_URL === "string" &&
-    SUPABASE_URL &&
-    SUPABASE_URL !== "COLA_AQUI_O_TEU_SUPABASE_URL" &&
-    typeof SUPABASE_ANON_KEY === "string" &&
-    SUPABASE_ANON_KEY &&
-    SUPABASE_ANON_KEY !== "COLA_AQUI_A_TUA_ANON_KEY"
-  );
-}
-
-let supabaseClient = null;
-function getSupabaseClient() {
-  if (!hasValidSupabase()) return null;
-  if (!supabaseClient) supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  return supabaseClient;
-}
-
+// ---------- Comentários públicos (Supabase) ----------
 async function loadComments(movieId, type) {
   const client = getSupabaseClient();
   if (!client) return null;
   const { data, error } = await client
-    .from("comments")
+    .from("cinelista_comments")
     .select("*")
     .eq("movie_id", movieId)
     .eq("media_type", type)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(100);
   if (error) {
     console.error(error);
-    return [];
+    return null;
   }
   return data;
 }
 
-async function submitComment(movieId, type, author, body, rating) {
-  const client = getSupabaseClient();
-  if (!client) return { ok: false };
-  const { error } = await client
-    .from("comments")
-    .insert({ movie_id: movieId, media_type: type, author, body, rating: rating || null });
-  if (error) {
-    console.error(error);
-    return { ok: false, error: error.message };
-  }
-  return { ok: true };
+async function submitComment(movieId, type, body, rating) {
+  const { error } = await getSupabaseClient()
+    .from("cinelista_comments")
+    .insert({ movie_id: movieId, media_type: type, author: getCurrentUsername(), body, rating: rating || null });
+  if (error) console.error(error);
+  return !error;
 }
 
-function renderComments(containerId, comments) {
-  const container = document.getElementById(containerId);
+function renderComments(movieId, type, comments) {
+  const container = document.getElementById("comments-list");
+  if (!container) return; // a ficha já fechou
   if (comments === null) {
-    container.innerHTML = `<p class="providers-empty">Comentários indisponíveis — configura o Supabase em <code>supabase-config.js</code>.</p>`;
+    container.innerHTML = `<p class="providers-empty">Não foi possível carregar os comentários.</p>`;
     return;
   }
   if (!comments.length) {
-    container.innerHTML = `<p class="providers-empty">Ainda sem comentários. Sê o primeiro a partilhar a tua opinião.</p>`;
+    container.innerHTML = `<p class="providers-empty">Ainda ninguém comentou.</p>`;
     return;
   }
+  const myId = readCloud()?.id;
   container.innerHTML = comments
-    .map((c) => {
-      const date = new Date(c.created_at).toLocaleDateString("pt-PT");
-      const stars = c.rating ? `<span class="comment-rating">${"★".repeat(c.rating)}${"☆".repeat(5 - c.rating)}</span>` : "";
-      return `
+    .map(
+      (c) => `
         <div class="comment-item">
           <div class="comment-header">
             <span class="comment-author">${escapeHtml(c.author)}</span>
-            ${stars}
-            <span class="comment-date">${date}</span>
+            ${c.rating ? `<span class="comment-rating">${starsText(c.rating)}</span>` : ""}
+            <span class="comment-date">${new Date(c.created_at).toLocaleDateString("pt-PT")}</span>
+            ${myId && c.user_id === myId ? `<button class="link-btn" type="button" data-delete-comment="${escapeHtml(c.id)}">Apagar</button>` : ""}
           </div>
           <p class="comment-body">${escapeHtml(c.body)}</p>
         </div>
-      `;
-    })
+      `
+    )
     .join("");
+  container.querySelectorAll("[data-delete-comment]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const { error } = await getSupabaseClient().from("cinelista_comments").delete().eq("id", btn.dataset.deleteComment);
+      if (error) return showToast("Não foi possível apagar o comentário.", "error");
+      renderComments(movieId, type, await loadComments(movieId, type));
+    });
+  });
 }
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
-}
-

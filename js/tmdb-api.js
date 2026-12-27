@@ -2,6 +2,12 @@
 const TMDB_IMAGE_URL = "https://image.tmdb.org/t/p/w500";
 const TMDB_BACKDROP_URL = "https://image.tmdb.org/t/p/original";
 
+const NO_IMAGE =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><rect width="200" height="300" fill="#1B383C"/><path d="M60 125h80v50H60z" fill="none" stroke="#7D9694" stroke-width="5"/><circle cx="100" cy="150" r="11" fill="#7D9694"/></svg>`
+  );
+
 function hasValidApiKey() {
   return state.apiConfigured === true;
 }
@@ -27,7 +33,7 @@ async function tmdbFetch(path, params = {}) {
 }
 
 function posterUrl(path) {
-  return path ? `${TMDB_IMAGE_URL}${path}` : "https://placehold.co/500x750/171C27/5A6274?text=Sem+Imagem";
+  return safeImagePath(path) ? `${TMDB_IMAGE_URL}${path}` : NO_IMAGE;
 }
 
 async function loadGenres() {

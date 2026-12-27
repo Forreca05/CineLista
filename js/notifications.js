@@ -10,7 +10,7 @@ function updateNotifyIcon() {
     return;
   }
   const granted = Notification.permission === "granted";
-  notifyIconBtn.textContent = granted ? "🔔" : "🔕";
+  notifyIconBtn.innerHTML = icon(granted ? "bell" : "bell-off");
   notifyIconBtn.title = granted
     ? "Notificações de novos episódios ativas"
     : "Ativar notificações de novos episódios";

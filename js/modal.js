@@ -7,10 +7,16 @@ function renderStarsHtml(currentRating) {
   return html;
 }
 
+function formatDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return iso || "-";
+  return new Date(`${iso}T00:00:00`).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" });
+}
+
 let modalDirty = false; // true quando watchlist/vistos/episódios mudaram enquanto o modal estava aberto
 
 async function openModal(id, type) {
   modalOverlay.classList.remove("hidden");
+  modalOverlay.querySelector(".modal").scrollTop = 0;
   modalContent.innerHTML = `<div class="loading">A carregar...</div>`;
 
   try {
@@ -64,28 +70,32 @@ async function openModal(id, type) {
 
     const watchedEntry = loggedIn ? getCurrentUserData().watched.find((i) => i.id === id && i.type === type) : null;
     const fullyWatched = isEntryFullyWatched(watchedEntry);
+    const memory = loggedIn ? getMemory(id, type) : null;
 
     const actionsHtml = loggedIn
       ? `
         <button id="modal-watchlist-btn" class="modal-action-btn ${inWatchlist ? "active" : ""}">
-          ${inWatchlist ? "✓ Na watchlist" : "+ Watchlist"}
+          ${icon(inWatchlist ? "check" : "plus")} ${inWatchlist ? "Na lista" : "Quero ver"}
         </button>
         <button id="modal-watched-btn" class="modal-action-btn ${fullyWatched ? "active" : ""}">
-          ${fullyWatched ? "✓ Visto" : "👁 Marcar como visto"}
+          ${icon("eye")} ${fullyWatched ? "Visto" : "Já vi"}
         </button>
-        <div class="rating-stars" id="modal-rating-stars">
+        <button id="modal-memory-btn" class="modal-action-btn ${memory ? "active" : ""}" type="button">
+          ${icon("quote")} ${memory ? "Editar memória" : "Guardar memória"}
+        </button>
+        <div class="rating-stars" id="modal-rating-stars" role="group" aria-label="A tua avaliação">
           ${renderStarsHtml(watchedEntry ? watchedEntry.rating : 0)}
         </div>
         ${
           watchedEntry
             ? `<div class="note-field">
-                 <textarea id="modal-note" placeholder="A tua nota pessoal sobre este filme/série...">${watchedEntry.note || ""}</textarea>
+                 <textarea id="modal-note" placeholder="Nota só para ti">${escapeHtml(watchedEntry.note)}</textarea>
                  <button id="modal-note-save" class="note-save-btn" type="button">Guardar nota</button>
                </div>`
             : ""
         }
       `
-      : `<span class="modal-login-hint">Inicia sessão para guardares na tua watchlist e avaliares.</span>`;
+      : `<button id="modal-login-btn" class="btn-primary" type="button">Entra para guardar e avaliar</button>`;
 
     const providersHtml = (() => {
       if (!ptProviders) return `<p class="providers-empty">Sem informação de streaming para Portugal.</p>`;
@@ -112,38 +122,43 @@ async function openModal(id, type) {
     })();
 
     modalContent.innerHTML = `
-      <img class="modal-backdrop" src="${data.backdrop_path ? TMDB_BACKDROP_URL + data.backdrop_path : posterUrl(data.poster_path)}" alt="${title}">
+      <div class="modal-hero">
+        ${data.backdrop_path ? `<img class="modal-backdrop" src="${TMDB_STILL_URL + data.backdrop_path}" alt="">` : ""}
+      </div>
       <div class="modal-body">
-        <h2>${title}</h2>
-        ${data.tagline ? `<p class="modal-tagline">${data.tagline}</p>` : ""}
+        <img class="modal-poster" src="${posterUrl(data.poster_path)}" alt="">
+        <h2>${escapeHtml(title)}</h2>
+        ${data.tagline ? `<p class="modal-tagline">${escapeHtml(data.tagline)}</p>` : ""}
         <div class="modal-meta">
-          <span>📅 ${date}</span>
-          <span>⏱️ ${runtime}</span>
+          <span>${escapeHtml(formatDate(date))}</span>
+          ${runtime === "-" ? "" : `<span>${runtime}</span>`}
           <span class="rating">★ ${data.vote_average ? data.vote_average.toFixed(1) : "-"}</span>
         </div>
         <div class="modal-meta">${genres}</div>
-        ${trailer ? `<a class="trailer-link" href="https://www.youtube.com/watch?v=${trailer.key}" target="_blank" rel="noopener">▶ Ver trailer</a>` : ""}
-        <p class="modal-overview">${data.overview || "Sem descrição disponível."}</p>
+        ${trailer ? `<a class="trailer-link" href="https://www.youtube.com/watch?v=${trailer.key}" target="_blank" rel="noopener">${icon("play")} Ver trailer</a>` : ""}
+        <p class="modal-overview">${escapeHtml(data.overview) || "Sem descrição disponível."}</p>
         <div class="modal-actions">
           ${actionsHtml}
-          <button id="modal-share-btn" class="modal-action-btn" type="button">📤 Partilhar</button>
+          <button id="modal-share-btn" class="modal-action-btn" type="button">${icon("share")} Partilhar</button>
         </div>
 
-        <h3 class="modal-section-title">Onde assistir <span style="font-weight:400;color:var(--text-dimmer);font-size:0.7rem;">(JustWatch via TMDb)</span></h3>
+        ${memory ? `<div class="modal-memory"><button id="modal-memory-still" class="still" type="button" aria-label="Editar memória">${stillInnerHtml(memory)}</button></div>` : ""}
+
+        <h3 class="modal-section-title">Onde ver <span class="modal-section-source">Dados da JustWatch</span></h3>
         <div class="providers-row">${providersHtml}</div>
 
         ${
           nextEpisode
             ? `<div class="next-episode-banner">
-                 📅 Próximo episódio: <strong>T${nextEpisode.season_number}E${nextEpisode.episode_number}</strong>
-                 ${nextEpisode.name ? `"${nextEpisode.name}"` : ""} — estreia a ${new Date(nextEpisode.air_date).toLocaleDateString("pt-PT")}
+                 Próximo episódio: <strong>T${nextEpisode.season_number}E${nextEpisode.episode_number}</strong>
+                 ${nextEpisode.name ? escapeHtml(nextEpisode.name) : ""}, estreia a ${new Date(nextEpisode.air_date).toLocaleDateString("pt-PT")}
                </div>`
             : ""
         }
 
         ${
           seasons.length
-            ? `<h3 class="modal-section-title">Temporadas e Episódios</h3>
+            ? `<h3 class="modal-section-title">Temporadas e episódios</h3>
                <div id="seasons-container">
                  ${seasons
                    .map((s) => {
@@ -153,12 +168,12 @@ async function openModal(id, type) {
                      <div class="season-block" data-season="${s.season_number}" data-episode-count="${s.episode_count}">
                        <div class="season-header">
                          <button class="season-toggle" type="button">
-                           <span>${s.season_number}.ª Temporada</span>
+                           <span>${s.season_number}.ª temporada</span>
                            <span class="season-progress">${watchedCount}/${s.episode_count} vistos</span>
                          </button>
                          ${
                            loggedIn
-                             ? `<button class="season-check-btn ${fullyWatched ? "active" : ""}" type="button" title="Marcar/desmarcar temporada inteira como vista">✓</button>`
+                             ? `<button class="season-check-btn ${fullyWatched ? "active" : ""}" type="button" title="Marcar ou desmarcar a temporada inteira" aria-label="Marcar ou desmarcar a temporada inteira">${icon("check")}</button>`
                              : ""
                          }
                        </div>
@@ -178,11 +193,11 @@ async function openModal(id, type) {
                  ${cast
                    .map(
                      (c) => `
-                   <div class="cast-member" data-person-id="${c.id}">
-                     <img class="cast-photo" src="${c.profile_path ? TMDB_IMAGE_URL + c.profile_path : "https://placehold.co/90x90/171C27/5A6274?text=?"}" alt="${c.name}">
-                     <div class="cast-name">${c.name}</div>
-                     <div class="cast-character">${c.character || ""}</div>
-                   </div>`
+                   <button type="button" class="cast-member" data-person-id="${c.id}">
+                     <img class="cast-photo" src="${c.profile_path ? TMDB_IMAGE_URL + c.profile_path : NO_IMAGE}" alt="">
+                     <div class="cast-name">${escapeHtml(c.name)}</div>
+                     <div class="cast-character">${escapeHtml(c.character)}</div>
+                   </button>`
                    )
                    .join("")}
                </div>`
@@ -192,12 +207,12 @@ async function openModal(id, type) {
         ${similar.length ? `<h3 class="modal-section-title">Recomendados</h3><div class="similar-row" id="modal-similar-row"></div>` : ""}
 
         <h3 class="modal-section-title">Comentários</h3>
-        <form id="comment-form" class="comment-form">
-          ${loggedIn ? "" : `<input type="text" id="comment-author" placeholder="O teu nome" maxlength="40" required>`}
+        <form id="comment-form" class="comment-form ${isCloudAccount() ? "" : "hidden"}">
           <div class="rating-stars" id="comment-rating-stars">${renderStarsHtml(0)}</div>
-          <textarea id="comment-body" placeholder="Escreve a tua opinião sobre este filme/série..." maxlength="500" required></textarea>
+          <textarea id="comment-body" aria-label="Comentário" placeholder="O que achaste? Toda a gente pode ler." maxlength="500" required></textarea>
           <button type="submit" class="btn-primary comment-submit-btn">Publicar comentário</button>
         </form>
+        ${isCloudAccount() || !hasValidSupabase() ? "" : `<p class="comment-login"><button id="comment-login-btn" class="link-btn" type="button">${loggedIn ? "Cria uma conta com email" : "Entra na tua conta"}</button> para comentares.</p>`}
         <div id="comments-list" class="comments-list">
           <p class="providers-empty">A carregar comentários...</p>
         </div>
@@ -261,7 +276,7 @@ async function openModal(id, type) {
               <label class="episode-row">
                 <input type="checkbox" class="episode-checkbox" data-season="${seasonNum}" data-episode="${ep.episode_number}" ${isEpisodeWatched(id, type, seasonNum, ep.episode_number) ? "checked" : ""} ${loggedIn ? "" : "disabled"}>
                 <span class="episode-number">E${ep.episode_number}</span>
-                <span class="episode-name">${ep.name || ""}</span>
+                <span class="episode-name">${escapeHtml(ep.name)}</span>
                 <span class="episode-date">${ep.air_date ? new Date(ep.air_date).toLocaleDateString("pt-PT") : ""}</span>
                 ${
                   loggedIn
@@ -323,38 +338,42 @@ async function openModal(id, type) {
       });
     });
 
-    loadComments(id, type).then((comments) => renderComments("comments-list", comments));
+    loadComments(id, type).then((comments) => renderComments(id, type, comments));
 
     document.getElementById("comment-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const author = loggedIn ? getCurrentUsername() : document.getElementById("comment-author").value.trim();
       const body = document.getElementById("comment-body").value.trim();
-      if (!author || !body) return;
+      if (!body) return;
 
       const submitBtn = document.querySelector(".comment-submit-btn");
       submitBtn.disabled = true;
       submitBtn.textContent = "A publicar...";
 
-      const result = await submitComment(id, type, author, body, commentRating);
+      const published = await submitComment(id, type, body, commentRating);
 
       submitBtn.disabled = false;
       submitBtn.textContent = "Publicar comentário";
 
-      if (result.ok) {
+      if (published) {
         document.getElementById("comment-form").reset();
         commentRating = 0;
         document.querySelectorAll("#comment-rating-stars .star").forEach((s) => s.classList.remove("filled"));
-        loadComments(id, type).then((comments) => renderComments("comments-list", comments));
+        loadComments(id, type).then((comments) => renderComments(id, type, comments));
         showToast("Comentário publicado.", "success");
       } else {
-        showToast(
-          hasValidSupabase() ? "Não foi possível publicar o comentário. Tenta novamente." : "Comentários indisponíveis — configura o Supabase em supabase-config.js.",
-          "error"
-        );
+        showToast("Não foi possível publicar o comentário. Tenta outra vez.", "error");
       }
     });
 
+    document.getElementById("modal-login-btn")?.addEventListener("click", () => openAuthModal("login"));
+    document.getElementById("comment-login-btn")?.addEventListener("click", () => openAuthModal(loggedIn ? "register" : "login"));
+
     if (loggedIn) {
+      const memoryItem = { ...item, backdrop_path: data.backdrop_path };
+      const editMemory = () => openMemoryComposer(memoryItem);
+      document.getElementById("modal-memory-btn").addEventListener("click", editMemory);
+      document.getElementById("modal-memory-still")?.addEventListener("click", editMemory);
+
       document.getElementById("modal-watchlist-btn").addEventListener("click", () => {
         modalDirty = true;
         toggleWatchlist(item);
@@ -370,8 +389,12 @@ async function openModal(id, type) {
       document.querySelectorAll("#modal-rating-stars .star").forEach((star) => {
         star.addEventListener("click", () => {
           modalDirty = true;
-          toggleWatched(item, Number(star.dataset.star));
+          const rating = Number(star.dataset.star);
+          toggleWatched(item, rating);
           openModal(id, type);
+          if (rating === 5 && !memory) {
+            showToast("Cinco estrelas! Queres guardar porquê?", "info", { label: "Guardar memória", onClick: editMemory });
+          }
         });
       });
 
@@ -379,7 +402,7 @@ async function openModal(id, type) {
       if (noteSaveBtn) {
         noteSaveBtn.addEventListener("click", () => {
           setWatchedNote(id, type, document.getElementById("modal-note").value.trim());
-          noteSaveBtn.textContent = "Guardado ✓";
+          noteSaveBtn.textContent = "Guardada";
           setTimeout(() => (noteSaveBtn.textContent = "Guardar nota"), 1200);
         });
       }
@@ -392,6 +415,7 @@ async function openModal(id, type) {
 
 async function openPersonModal(personId) {
   modalOverlay.classList.remove("hidden");
+  modalOverlay.querySelector(".modal").scrollTop = 0;
   modalContent.innerHTML = `<div class="loading">A carregar...</div>`;
 
   try {
@@ -411,10 +435,10 @@ async function openPersonModal(personId) {
 
     modalContent.innerHTML = `
       <div class="modal-body" style="padding-top:2.2rem;">
-        <img class="person-photo" src="${person.profile_path ? TMDB_IMAGE_URL + person.profile_path : "https://placehold.co/160x240/171C27/5A6274?text=?"}" alt="${person.name}">
-        <h2>${person.name}</h2>
-        ${person.birthday ? `<p class="modal-tagline">Nascimento: ${person.birthday}${person.place_of_birth ? ` · ${person.place_of_birth}` : ""}</p>` : ""}
-        <p class="person-bio">${person.biography || "Sem biografia disponível."}</p>
+        <img class="person-photo" src="${person.profile_path ? TMDB_IMAGE_URL + person.profile_path : NO_IMAGE}" alt="">
+        <h2>${escapeHtml(person.name)}</h2>
+        ${person.birthday ? `<p class="modal-tagline">Nasceu a ${formatDate(person.birthday)}${person.place_of_birth ? `, ${escapeHtml(person.place_of_birth)}` : ""}</p>` : ""}
+        <p class="person-bio">${escapeHtml(person.biography) || "Sem biografia disponível."}</p>
         <div class="person-clear"></div>
         ${works.length ? `<h3 class="modal-section-title">Conhecido(a) por</h3><div class="similar-row" id="person-works-row"></div>` : ""}
       </div>
@@ -445,7 +469,7 @@ function closeModal() {
     // Só as vistas cujo conteúdo É a watchlist/vistos precisam de recarregar já — nas
     // restantes (Descobrir, Coleções...) isso obrigaria a repetir pedidos à TMDb só para
     // atualizar ícones, com flicker à mistura, e não é preciso para o problema em causa.
-    if (state.view === "watchlist" || state.view === "calendar") refreshCurrentView();
+    if (["watchlist", "calendar", "memories", "profile", "stats"].includes(state.view)) refreshCurrentView();
   }
 }
 
@@ -455,10 +479,12 @@ modalOverlay.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    closeModal();
-    closeAuthModal();
-    closePlayer();
-    closeProfileModal();
+    // Fecha só a janela que está por cima, para não perder a que está por baixo.
+    if (!authOverlay.classList.contains("hidden")) closeAuthModal();
+    else if (!memoryOverlay.classList.contains("hidden")) closeMemoryWindow();
+    else if (!profileOverlay.classList.contains("hidden")) closeProfileModal();
+    else if (!playerOverlay.classList.contains("hidden")) closePlayer();
+    else if (!modalOverlay.classList.contains("hidden")) closeModal();
   }
 });
 
