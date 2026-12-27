@@ -19,6 +19,7 @@ A key da TMDb **nunca chega ao browser**. O frontend chama `/api/tmdb?path=...` 
 - **Séries** — acompanhamento de visionamento por episódio e por temporada, com calendário de próximos episódios (até um ano para trás/frente) das séries na watchlist
 - **Estatísticas** — total visto, tempo visto, avaliação média, géneros favoritos, distribuição de avaliações, atividade por ano, conquistas/badges de gamificação
 - **Ficha de filme/série** — sinopse, elenco (com página do ator), trailer, onde assistir (streaming/aluguer/compra em Portugal), recomendações semelhantes
+- **Notas de vários sites** — IMDb, Rotten Tomatoes, Metacritic e TMDb lado a lado em cada ficha
 - **Comentários** — públicos, para quem tem conta; cada pessoa pode apagar os seus
 - **Listas partilháveis** — gera um link para partilhares a tua watchlist com qualquer pessoa (base de dados Supabase)
 - **Exportar/Importar dados** — backup da tua watchlist e histórico em JSON
@@ -32,6 +33,7 @@ A key da TMDb **nunca chega ao browser**. O frontend chama `/api/tmdb?path=...` 
 2. Copia `.env.local.example` para `.env.local` e cola a key:
    ```
    TMDB_API_KEY=a_tua_key_aqui
+   OMDB_API_KEY=a_tua_key_da_omdb
    ```
 3. Precisas de [Node.js](https://nodejs.org) instalado (só isso — o projeto não tem dependências, `npm install` não tem nada para instalar)
 4. Corre o servidor de desenvolvimento (serve o site **e** as rotas `/api`, ao contrário de um simples `python -m http.server`):
@@ -55,7 +57,7 @@ Com `url` e `key` vazios o site funciona na mesma, mas as contas ficam só no na
 ## Publicar na Vercel
 
 1. Liga o repositório à Vercel (a pasta `api/` é detetada automaticamente como Serverless Functions, sem configuração extra)
-2. Em **Settings → Environment Variables**, adiciona `TMDB_API_KEY` com a tua key (ambientes Production e Preview)
+2. Em **Settings → Environment Variables**, adiciona `TMDB_API_KEY` com a tua key (ambientes Production e Preview). Para as notas do IMDb, Rotten Tomatoes e Metacritic, adiciona também `OMDB_API_KEY`, com uma key grátis de [omdbapi.com](https://www.omdbapi.com/apikey.aspx) (1000 pedidos por dia); sem ela aparece só a nota da TMDb
 3. Faz deploy
 
 Não precisas de Build Command, Output Directory, nem mais nenhuma variável — a key fica só no servidor, nunca no código enviado ao browser.
@@ -71,6 +73,7 @@ js/                         Toda a lógica, dividida por assunto (TMDb via proxy
                              estatísticas, comentários...) — scripts clássicos carregados por
                              ordem fixa em index.html, não módulos ES; ver o comentário lá para o porquê
 api/tmdb.js                 Serverless function: recebe pedidos do frontend, junta a API key, chama a TMDb
+api/ratings.js              Serverless function: notas do IMDb, Rotten Tomatoes e Metacritic (OMDb)
 api/status.js               Serverless function: diz ao frontend se a key está configurada (sem a revelar)
 api/_tmdbProxy.js           Lógica partilhada entre api/tmdb.js e o dev-server.js local
 dev-server.js               Servidor de desenvolvimento local (serve o site + as rotas /api, sem dependências)

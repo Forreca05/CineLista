@@ -353,3 +353,45 @@
     margin: -3.2rem 1rem 0.7rem 0;
   }
 }
+
+/* Notas de vários sites, lado a lado */
+.modal-ratings {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.2rem;
+  padding: 0.4rem 0 1.3rem;
+}
+
+.site-rating {
+  display: grid;
+  color: var(--text);
+  text-decoration: none;
+  line-height: 1.25;
+}
+
+.site-rating:hover .site-rating-name {
+  text-decoration: underline;
+}
+
+.site-rating-value {
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.site-rating-value small {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-dimmer);
+}
+
+.site-rating-name {
+  font-weight: 600;
+}
+
+.site-rating-detail {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}

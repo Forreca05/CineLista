@@ -5,6 +5,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { proxyTmdb } = require("./api/_tmdbProxy");
+const { fetchRatings } = require("./api/_omdbProxy");
 
 // Carrega .env.local (ficheiro simples "CHAVE=valor" por linha), se existir.
 const envPath = path.join(__dirname, ".env.local");
@@ -27,6 +28,13 @@ const server = http.createServer(async (req, res) => {
     const params = Object.fromEntries(url.searchParams);
     const result = await proxyTmdb(params.path, params, process.env.TMDB_API_KEY);
     res.writeHead(result.status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(result.body));
+    return;
+  }
+
+  if (url.pathname === "/api/ratings") {
+    const result = await fetchRatings(url.searchParams.get("imdb"), process.env.OMDB_API_KEY);
+    res.writeHead(result.status, { "Content-Type": "application/json", "Cache-Control": result.cache });
     res.end(JSON.stringify(result.body));
     return;
   }

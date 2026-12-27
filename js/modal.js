@@ -20,7 +20,7 @@ async function openModal(id, type) {
   modalContent.innerHTML = `<div class="loading">A carregar...</div>`;
 
   try {
-    const data = await tmdbFetch(`/${type}/${id}`, { append_to_response: "credits,videos,similar,watch/providers" });
+    const data = await tmdbFetch(`/${type}/${id}`, { append_to_response: "credits,videos,similar,watch/providers,external_ids" });
     const title = data.title || data.name;
     const date = data.release_date || data.first_air_date || "-";
     const runtime = data.runtime
@@ -133,10 +133,10 @@ async function openModal(id, type) {
         <div class="modal-meta">
           <span>${escapeHtml(formatDate(date))}</span>
           ${runtime === "-" ? "" : `<span>${runtime}</span>`}
-          <span class="rating">★ ${data.vote_average ? data.vote_average.toFixed(1) : "-"}</span>
         </div>
         <div class="modal-meta">${genres}</div>
         ${trailer ? `<a class="trailer-link" href="https://www.youtube.com/watch?v=${trailer.key}" target="_blank" rel="noopener">${icon("play")} Ver trailer</a>` : ""}
+        <div id="modal-ratings" class="modal-ratings"></div>
         <p class="modal-overview">${escapeHtml(data.overview) || "Sem descrição disponível."}</p>
         <div class="modal-actions">
           ${actionsHtml}
@@ -219,6 +219,16 @@ async function openModal(id, type) {
         </div>
       </div>
     `;
+
+    // Pesquisar pelo título original acerta mais nos sites em inglês do que a tradução portuguesa.
+    renderRatings({
+      id,
+      type,
+      title: data.original_title || data.original_name || title,
+      imdbId: data.imdb_id || data.external_ids?.imdb_id,
+      tmdbRating: data.vote_average,
+      tmdbVotes: data.vote_count,
+    });
 
     document.querySelectorAll(".cast-member[data-person-id]").forEach((el) => {
       el.addEventListener("click", () => openPersonModal(Number(el.dataset.personId)));
