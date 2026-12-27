@@ -41,8 +41,7 @@
    títulos e as barras flutuavam diretamente sobre o fundo da página, sem separação nenhuma
    entre secções (a barra da última linha encostava ao título seguinte). */
 .stats-panel {
-  max-width: 820px;
-  margin-bottom: 2.8rem;
+  min-width: 0;
 }
 
 .stats-panel .badges-grid {
@@ -133,5 +132,29 @@ footer p {
   }
   .genre-row {
     grid-template-columns: 90px 1fr 30px;
+  }
+}
+
+/* Conquistas à largura toda; por baixo, os gráficos dois a dois */
+#stats-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.8rem 3.5rem;
+}
+
+#stats-content > .view-title,
+#stats-content > .stats-cards,
+#stats-content > .stats-panel:has(.badges-grid) {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+#stats-content > .view-title {
+  margin-bottom: -1.6rem;
+}
+
+@media (max-width: 900px) {
+  #stats-content {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
